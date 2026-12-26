@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { normalizeSupabaseUrl } from '../../src/lib/supabase';
 import { PREDEFINED_ACCOUNTS, resolveInternalAuthAlias } from '../../src/utils/authAlias';
+import { extractLoginSessionTokens, resolveEdgeLoginErrorMessage } from '../../src/utils/authSession';
 import { formatDisplayDate, isValidIsoDate } from '../../src/utils/date';
 import { buildContributionsCsv, buildSanitizedJsonExport, buildTasksCsv } from '../../src/utils/export';
 import {
@@ -319,3 +320,87 @@ test('Supabase SQL migrations enforce RLS, privilege escalation triggers, and al
   assert.equal(rlsSql.includes('create policy activity_logs_delete'), false);
   assert.ok(rlsSql.includes('alter publication supabase_realtime add table'));
 });
+
+test('extractLoginSessionTokens supports direct and nested session structures and rejects incomplete responses', () => {
+  assert.deepEqual(
+    extractLoginSessionTokens({
+      access_token: '  jwt.access.token  ',
+      refresh_token: ' refresh.token.value ',
+    }),
+    {
+      access_token: 'jwt.access.token',
+      refresh_token: 'refresh.token.value',
+    }
+  );
+
+  assert.deepEqual(
+    extractLoginSessionTokens({
+      session: {
+        access_token: 'nested.access',
+        refresh_token: 'nested.refresh',
+      },
+      user: { id: 'qnt-001' },
+    }),
+    {
+      access_token: 'nested.access',
+      refresh_token: 'nested.refresh',
+    }
+  );
+
+  assert.equal(extractLoginSessionTokens(null), null);
+  assert.equal(extractLoginSessionTokens({ access_token: 'only-access' }), null);
+  assert.equal(extractLoginSessionTokens({ session: { access_token: '', refresh_token: 'x' } }), null);
+});
+
+test('resolveEdgeLoginErrorMessage maps Edge Function failures safely without exposing internals', () => {
+  assert.equal(
+    resolveEdgeLoginErrorMessage({
+      error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' },
+    }),
+    'Unable to reach the authentication service. Please check your connection and try again.'
+  );
+
+  assert.equal(
+    resolveEdgeLoginErrorMessage({
+      error: { name: 'FunctionsRelayError', message: 'Relay error' },
+    }),
+    'Authentication service is temporarily unavailable. Please try again shortly.'
+  );
+
+  assert.equal(
+    resolveEdgeLoginErrorMessage({
+      error: new Error('Edge Function returned a non-2xx status code'),
+      status: 401,
+      responsePayload: { error: 'Invalid username or password.' },
+    }),
+    'Invalid username or password.'
+  );
+
+  assert.equal(
+    resolveEdgeLoginErrorMessage({
+      error: new Error('Edge Function returned a non-2xx status code'),
+      status: 403,
+      responsePayload: { error: 'Request not allowed.' },
+    }),
+    'Authentication request was declined by server origin policy.'
+  );
+
+  assert.equal(
+    resolveEdgeLoginErrorMessage({
+      error: new Error('Edge Function returned a non-2xx status code'),
+      status: 403,
+      responsePayload: { error: 'Account is disabled.' },
+    }),
+    'Account access is disabled. Contact your QENTAVO coordinator.'
+  );
+
+  assert.equal(
+    resolveEdgeLoginErrorMessage({
+      error: new Error('Internal failure'),
+      status: 500,
+      responsePayload: { error: 'Database timeout' },
+    }),
+    'Authentication service is temporarily unavailable. Please try again shortly.'
+  );
+});
+

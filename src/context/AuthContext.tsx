@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { qentavoApi, type ProvisioningStatusResponse } from '../services/api';
-import { resolveInternalAuthAlias } from '../utils/authAlias';
+import { extractLoginSessionTokens, resolveEdgeLoginErrorMessage } from '../utils/authSession';
 import type { MemberProfile } from '../types/qentavo';
 
 interface AuthContextValue {
@@ -95,24 +95,78 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Supabase connection is not configured.');
     }
 
-    const { alias } = resolveInternalAuthAlias(username);
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: alias,
-      password,
-    });
-
-    // Uniform message prevents username enumeration regardless of auth failure reason
-    if (error || !data.user) {
-      if (error?.message?.toLowerCase().includes('banned')) {
-        throw new Error('Account access is disabled. Contact your QENTAVO coordinator.');
-      }
-      throw new Error('Invalid credentials.');
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername || !password) {
+      throw new Error('Enter both your username and password.');
     }
 
-    const profile = await qentavoApi.fetchProfileById(data.user.id);
+    let invokeResult: { data: unknown; error: unknown };
+    try {
+      invokeResult = await supabase.functions.invoke('qentavo-login-', {
+        body: { username: trimmedUsername, password },
+      });
+    } catch (networkErr) {
+      throw new Error(
+        resolveEdgeLoginErrorMessage({
+          error: networkErr,
+        })
+      );
+    }
+
+    const { data, error } = invokeResult;
+
+    if (error) {
+      let status: number | undefined;
+      let responsePayload: unknown = null;
+
+      if (typeof error === 'object' && error !== null && 'context' in error) {
+        const ctx = (error as { context?: unknown }).context;
+        if (ctx && typeof ctx === 'object' && 'status' in ctx && typeof (ctx as Response).json === 'function') {
+          const resp = ctx as Response;
+          status = resp.status;
+          try {
+            responsePayload = await resp.clone().json();
+          } catch {
+            responsePayload = null;
+          }
+        }
+      }
+
+      throw new Error(
+        resolveEdgeLoginErrorMessage({
+          error,
+          status,
+          responsePayload,
+        })
+      );
+    }
+
+    const tokens = extractLoginSessionTokens(data);
+    if (!tokens) {
+      throw new Error('Unexpected authentication response: missing session tokens.');
+    }
+
+    const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+    });
+
+    if (sessionError || !sessionData.user?.id) {
+      await supabase.auth.signOut().catch(() => {});
+      throw new Error('Unable to establish an authenticated session. Please try again.');
+    }
+
+    let profile: MemberProfile | null = null;
+    try {
+      profile = await qentavoApi.fetchProfileById(sessionData.user.id);
+    } catch {
+      await supabase.auth.signOut().catch(() => {});
+      throw new Error('Unable to load your account profile. Please try again.');
+    }
+
     if (!profile) {
       await supabase.auth.signOut().catch(() => {});
-      throw new Error('Invalid credentials.');
+      throw new Error('Account profile was not found. Contact your QENTAVO coordinator.');
     }
 
     if (!profile.isActive) {
