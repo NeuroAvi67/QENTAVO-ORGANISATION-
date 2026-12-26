@@ -98,38 +98,43 @@ export function LoginPage() {
   const showProvisionForm = setupOpened && !provisioned && roster.length > 0;
 
   return (
-    <div className="min-h-screen bg-[#060911] text-slate-100 flex flex-col justify-between p-4 sm:p-8">
-      <div className="max-w-5xl w-full mx-auto flex items-center justify-between py-2">
+    <div className="min-h-screen bg-[#050811] text-slate-100 flex flex-col justify-between p-4 sm:p-8 relative overflow-x-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(59,130,246,0.12),transparent)]"
+      />
+
+      <div className="relative max-w-5xl w-full mx-auto flex items-center justify-between gap-4 py-2">
         <BrandMark />
-        <span className="text-xs font-mono-tabular text-slate-400">
+        <span className="text-[11px] font-mono-tabular uppercase tracking-wider text-slate-400">
           Private Five-Member Workspace
         </span>
       </div>
 
-      <main className="flex-1 flex items-center justify-center py-8">
+      <main className="relative flex-1 flex items-center justify-center py-8 sm:py-12">
         {!supabaseReady ? (
-          <div className="w-full max-w-lg bg-[#0B1120] border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4">
+          <div className="w-full max-w-lg q-surface rounded-2xl p-6 sm:p-8 space-y-4">
             <h1 className="font-display text-xl font-semibold text-white">
               Supabase Configuration Required
             </h1>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Set <span className="font-mono-tabular text-slate-100">VITE_SUPABASE_URL</span> and{' '}
-              <span className="font-mono-tabular text-slate-100">VITE_SUPABASE_ANON_KEY</span> in your
+              Set <span className="font-mono-tabular text-blue-300">VITE_SUPABASE_URL</span> and{' '}
+              <span className="font-mono-tabular text-blue-300">VITE_SUPABASE_ANON_KEY</span> in your
               environment configuration to connect this workspace to Supabase.
             </p>
           </div>
         ) : showProvisionForm ? (
-          <div className="w-full max-w-xl bg-[#0B1120] border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="w-full max-w-xl q-surface rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <ShieldCheck className="w-4 h-4 text-slate-200" aria-hidden="true" />
+                <div className="flex items-center gap-2 text-xs font-medium text-blue-300">
+                  <ShieldCheck className="w-4 h-4 text-blue-400" aria-hidden="true" />
                   <span>Initial Account Provisioning</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSetupOpened(false)}
-                  className="text-xs text-slate-400 hover:text-white"
+                  className="text-xs text-slate-400 hover:text-white transition-colors"
                 >
                   Back to Sign In
                 </button>
@@ -146,7 +151,7 @@ export function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="p-3.5 rounded-lg bg-red-950/40 border border-red-800/70 text-sm text-red-200"
+                className="p-3.5 rounded-xl bg-red-950/35 border border-red-800/60 text-sm text-red-200"
               >
                 {error}
               </div>
@@ -159,7 +164,7 @@ export function LoginPage() {
                 </label>
                 <div className="relative">
                   <KeyRound
-                    className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                    className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
                     aria-hidden="true"
                   />
                   <input
@@ -170,7 +175,7 @@ export function LoginPage() {
                     placeholder="Enter server provisioning secret"
                     value={provisioningSecret}
                     onChange={(e) => setProvisioningSecret(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700/80 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-slate-300 min-h-[42px]"
+                    className="q-input w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl min-h-[44px]"
                   />
                 </div>
               </div>
@@ -180,7 +185,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowInitPasswords((v) => !v)}
-                  className="text-xs text-slate-300 hover:text-white inline-flex items-center gap-1.5"
+                  className="text-xs text-slate-300 hover:text-white inline-flex items-center gap-1.5 transition-colors"
                 >
                   {showInitPasswords ? (
                     <>
@@ -200,7 +205,7 @@ export function LoginPage() {
                 {roster.map((member) => (
                   <div
                     key={member.accountId}
-                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center p-3 rounded-lg bg-[#060911] border border-slate-800/80"
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center p-3.5 rounded-xl q-subsurface"
                   >
                     <div className="sm:col-span-5">
                       <label
@@ -229,7 +234,7 @@ export function LoginPage() {
                             [member.accountId]: e.target.value,
                           }))
                         }
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#0B1120] border border-slate-700/80 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-slate-300"
+                        className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
                       />
                     </div>
                   </div>
@@ -239,23 +244,28 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 px-4 text-sm font-semibold bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors disabled:opacity-50 min-h-[44px]"
+                className="q-btn-primary w-full py-3 px-4 text-sm font-semibold rounded-xl disabled:opacity-50 min-h-[44px]"
               >
                 {submitting ? 'Provisioning Accounts...' : 'Provision Five Accounts & Lock Setup'}
               </button>
             </form>
           </div>
         ) : (
-          <div className="w-full max-w-md bg-[#0B1120] border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-                <Lock className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
+          <div className="w-full max-w-md q-surface rounded-2xl p-6 sm:p-8 space-y-6 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/50 to-transparent"
+            />
+
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-blue-300/90">
+                <Lock className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />
                 <span>QENTAVO Organisation Command Centre</span>
               </div>
-              <h1 className="font-display text-2xl font-semibold text-white">
+              <h1 className="font-display text-2xl sm:text-[28px] font-semibold text-white tracking-tight">
                 Account Sign In
               </h1>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-400 leading-relaxed">
                 Authenticate with your assigned QENTAVO username and password.
               </p>
             </div>
@@ -263,7 +273,7 @@ export function LoginPage() {
             {setupOpened && setupNotice && (
               <div
                 role="status"
-                className="p-3.5 rounded-lg bg-amber-950/30 border border-amber-800/60 text-xs text-amber-200 leading-relaxed"
+                className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-800/50 text-xs text-amber-200 leading-relaxed"
               >
                 Unable to reach the provisioning Edge Function ({setupNotice}). Verify that SQL
                 migrations and <span className="font-mono-tabular">qentavo-provision</span> are
@@ -274,7 +284,7 @@ export function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="p-3.5 rounded-lg bg-red-950/40 border border-red-800/70 text-sm text-red-200"
+                className="p-3.5 rounded-xl bg-red-950/35 border border-red-800/60 text-sm text-red-200"
               >
                 {error}
               </div>
@@ -293,7 +303,7 @@ export function LoginPage() {
                   placeholder="Enter your username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700/80 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-slate-300 min-h-[44px]"
+                  className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[44px]"
                 />
               </div>
 
@@ -310,13 +320,13 @@ export function LoginPage() {
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-3.5 pr-11 py-2.5 text-sm bg-[#060911] border border-slate-700/80 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-slate-300 min-h-[44px]"
+                    className="q-input w-full pl-3.5 pr-11 py-2.5 text-sm rounded-xl min-h-[44px]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-400 hover:text-white transition-colors"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -326,13 +336,13 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 px-4 text-sm font-semibold bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors disabled:opacity-50 min-h-[44px]"
+                className="q-btn-primary w-full py-3 px-4 text-sm font-semibold rounded-xl disabled:opacity-50 min-h-[44px]"
               >
                 {submitting ? 'Verifying Credentials...' : 'Sign In to Command Centre'}
               </button>
             </form>
 
-            <div className="space-y-2.5 pt-3 border-t border-slate-800/80">
+            <div className="space-y-2.5 pt-4 border-t border-slate-800/70">
               <p className="text-xs text-slate-500 leading-relaxed">
                 Access is restricted to authorised QENTAVO personnel. Public registration is disabled.
               </p>
@@ -340,7 +350,7 @@ export function LoginPage() {
                 type="button"
                 disabled={checkingSetup}
                 onClick={() => void handleOpenSetupCheck()}
-                className="text-xs text-slate-300 hover:text-white underline underline-offset-4 disabled:opacity-50"
+                className="text-xs text-blue-300 hover:text-blue-200 underline underline-offset-4 disabled:opacity-50 transition-colors"
               >
                 {checkingSetup ? 'Checking provisioning status...' : 'First-Time Account Provisioning'}
               </button>
@@ -349,7 +359,7 @@ export function LoginPage() {
         )}
       </main>
 
-      <footer className="max-w-5xl w-full mx-auto text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2 py-2">
+      <footer className="relative max-w-5xl w-full mx-auto text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2 py-2 border-t border-slate-800/40">
         <span>QENTAVO Command Centre</span>
         <span className="font-mono-tabular">Authorised Personnel Only</span>
       </footer>

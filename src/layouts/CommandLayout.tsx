@@ -64,14 +64,14 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
   const orgName = snapshot?.settings.orgName || 'QENTAVO';
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#090E1B] border-r border-slate-800/80">
-      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800/80 shrink-0">
+    <div className="flex flex-col h-full bg-[#070C18] border-r border-slate-800/70">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800/70 shrink-0">
         <BrandMark />
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
           aria-label="Close navigation menu"
-          className="lg:hidden p-2 text-slate-400 hover:text-white"
+          className="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -87,22 +87,31 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
               end={item.path === '/'}
               onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors min-h-[42px] whitespace-nowrap ${
+                `group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 min-h-[42px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-blue-500 ${
                   isActive
-                    ? 'bg-slate-200/10 text-white border border-slate-700/80'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border border-transparent'
+                    ? 'bg-gradient-to-r from-blue-500/15 via-blue-500/[0.06] to-transparent text-white border border-blue-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/35 border border-transparent'
                 }`
               }
             >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{item.label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      isActive ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-200'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{item.label}</span>
+                </>
+              )}
             </NavLink>
           );
         })}
       </nav>
 
       {user && (
-        <div className="p-4 border-t border-slate-800/80 space-y-3 shrink-0">
+        <div className="p-4 border-t border-slate-800/70 space-y-3 shrink-0 bg-[#060A14]">
           <div className="flex items-center gap-3">
             <MemberMonogram name={user.displayName} isActive={user.isActive} size="sm" />
             <div className="min-w-0 flex-1">
@@ -115,7 +124,7 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => void logout()}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-300 bg-[#060911] border border-slate-800 rounded-lg hover:text-white hover:border-slate-600 transition-colors min-h-[40px]"
+            className="q-btn-secondary w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg min-h-[40px]"
           >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Sign out</span>
@@ -126,7 +135,7 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-[#060911] text-slate-100 flex">
+    <div className="min-h-screen text-slate-100 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -136,23 +145,23 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/75"
+            className="fixed inset-0 q-modal-backdrop"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative w-72 max-w-[85vw] h-full z-10">{sidebarContent}</aside>
+          <aside className="relative w-72 max-w-[85vw] h-full z-10 shadow-2xl">{sidebarContent}</aside>
         </div>
       )}
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 px-4 sm:px-6 border-b border-slate-800/80 bg-[#060911]/95 backdrop-blur-xs sticky top-0 z-20 flex items-center justify-between gap-4">
+        <header className="h-16 px-4 sm:px-6 lg:px-8 border-b border-slate-800/70 bg-[#050811]/85 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg border border-slate-800 bg-[#0B1120] text-slate-200 hover:border-slate-600"
+              className="q-btn-secondary lg:hidden flex items-center justify-center w-10 h-10 rounded-lg"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -165,17 +174,17 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-3 shrink-0">
             {isOffline || realtimeStatus === 'offline' ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-amber-400 font-medium">
+              <span className="inline-flex items-center gap-1.5 text-xs text-amber-400 font-medium whitespace-nowrap">
                 <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Offline</span>
               </span>
             ) : realtimeStatus === 'connected' ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
+              <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium whitespace-nowrap">
                 <Radio className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Live Sync</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+              <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 font-medium whitespace-nowrap">
                 <Radio className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">
                   {realtimeStatus === 'reconnecting' ? 'Reconnecting' : 'Connecting'}
@@ -187,7 +196,9 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
-          {children}
+          <div key={location.pathname} className="q-page-enter">
+            {children}
+          </div>
         </main>
       </div>
 

@@ -41,11 +41,11 @@ export function NotificationCenter() {
         onClick={() => setOpen((prev) => !prev)}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        className="relative flex items-center justify-center w-10 h-10 rounded-lg border border-slate-800 bg-[#0B1120] text-slate-300 hover:text-white hover:border-slate-600 transition-colors"
+        className="q-btn-secondary relative flex items-center justify-center w-10 h-10 rounded-lg text-slate-300 hover:text-white"
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded bg-slate-200 text-slate-950 text-[11px] font-mono-tabular font-semibold flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded bg-blue-500 text-white text-[11px] font-mono-tabular font-semibold flex items-center justify-center shadow-[0_0_0_2px_#050811]">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -59,23 +59,23 @@ export function NotificationCenter() {
             aria-hidden="true"
           />
           <div
-            className="absolute right-0 mt-2 w-80 sm:w-96 z-40 bg-[#0B1120] border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden"
+            className="absolute right-0 mt-2 w-80 sm:w-96 z-40 q-modal-panel rounded-xl overflow-hidden"
             role="region"
             aria-label="Notification Centre"
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-              <span className="text-sm font-semibold text-white">Notifications</span>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800/80">
+              <span className="font-display text-sm font-semibold text-white">Notifications</span>
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={() => void handleMarkAllRead()}
-                  className="text-xs text-slate-300 hover:text-white font-medium"
+                  className="text-xs text-blue-400 hover:text-blue-300 font-medium transition-colors"
                 >
                   Mark all read
                 </button>
               )}
             </div>
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-800/70">
+            <div className="max-h-80 overflow-y-auto divide-y divide-slate-800/60">
               {notifications.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-400">
                   No notifications yet.
@@ -84,8 +84,8 @@ export function NotificationCenter() {
                 notifications.slice(0, 20).map((ntf) => (
                   <div
                     key={ntf.id}
-                    className={`p-3.5 flex items-start justify-between gap-3 ${
-                      ntf.read ? 'bg-transparent' : 'bg-slate-800/30'
+                    className={`p-3.5 flex items-start justify-between gap-3 transition-colors ${
+                      ntf.read ? 'bg-transparent' : 'bg-blue-500/[0.06]'
                     }`}
                   >
                     <div className="space-y-1 min-w-0">
@@ -101,7 +101,7 @@ export function NotificationCenter() {
                         type="button"
                         onClick={() => void handleMarkRead(ntf.id)}
                         aria-label="Mark notification as read"
-                        className="p-1.5 rounded border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 shrink-0"
+                        className="q-btn-secondary p-1.5 rounded shrink-0"
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>

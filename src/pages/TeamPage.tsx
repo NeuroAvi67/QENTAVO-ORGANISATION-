@@ -123,7 +123,7 @@ export function TeamPage() {
             placeholder="Search member or responsibility..."
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            className="w-full pl-10 pr-3.5 py-2 text-sm bg-[#0B1120] border border-slate-800 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-slate-500 min-h-[42px]"
+            className="q-input w-full pl-10 pr-3.5 py-2 text-sm rounded-xl min-h-[42px]"
           />
         </div>
       </div>
@@ -135,11 +135,11 @@ export function TeamPage() {
           return (
             <article
               key={member.uid}
-              className="p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 flex flex-col justify-between gap-4"
+              className="q-surface-interactive p-5 sm:p-6 rounded-2xl flex flex-col justify-between gap-4"
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3.5">
                     <MemberMonogram
                       name={member.displayName}
                       isActive={member.isActive}
@@ -147,7 +147,8 @@ export function TeamPage() {
                     />
                     <div>
                       <h3 className="text-base font-semibold text-white">
-                        {member.displayName} {isSelf && <span className="text-xs text-slate-400 font-normal">(You)</span>}
+                        {member.displayName}{' '}
+                        {isSelf && <span className="text-xs text-blue-300 font-normal">(You)</span>}
                       </h3>
                       <p className="text-xs font-mono-tabular text-slate-400">
                         {member.memberId} · @{member.username}
@@ -160,15 +161,18 @@ export function TeamPage() {
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-slate-400">Responsibilities</p>
+                <div className="space-y-2">
+                  <p className="text-[11px] uppercase tracking-[0.08em] font-medium text-slate-400">
+                    Responsibilities
+                  </p>
                   {member.responsibilities.length === 0 ? (
                     <p className="text-xs text-slate-500">No responsibilities assigned.</p>
                   ) : (
-                    <ul className="space-y-1 text-xs text-slate-200">
+                    <ul className="space-y-1.5 text-xs text-slate-200">
                       {member.responsibilities.map((r, i) => (
-                        <li key={i} className="leading-relaxed">
-                          · {r}
+                        <li key={i} className="leading-relaxed flex items-start gap-2">
+                          <span className="mt-1.5 w-1 h-1 rounded-full bg-blue-400 shrink-0" aria-hidden="true" />
+                          <span>{r}</span>
                         </li>
                       ))}
                     </ul>
@@ -176,27 +180,27 @@ export function TeamPage() {
                 </div>
 
                 {stats && (
-                  <div className="grid grid-cols-4 gap-2 pt-3 border-t border-slate-800/80 text-center">
-                    <div>
-                      <p className="text-xs text-slate-400">Active</p>
-                      <p className="text-sm font-mono-tabular font-semibold text-white">
+                  <div className="grid grid-cols-4 gap-2 pt-3.5 border-t border-slate-800/70 text-center">
+                    <div className="q-subsurface rounded-lg py-2 px-1">
+                      <p className="text-[11px] text-slate-400">Active</p>
+                      <p className="text-sm font-mono-tabular font-semibold text-blue-300">
                         {stats.tasksPending + stats.tasksInProgress}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-xs text-slate-400">Done</p>
+                    <div className="q-subsurface rounded-lg py-2 px-1">
+                      <p className="text-[11px] text-slate-400">Done</p>
                       <p className="text-sm font-mono-tabular font-semibold text-emerald-400">
                         {stats.tasksCompleted}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-xs text-slate-400">Reports</p>
+                    <div className="q-subsurface rounded-lg py-2 px-1">
+                      <p className="text-[11px] text-slate-400">Reports</p>
                       <p className="text-sm font-mono-tabular font-semibold text-white">
                         {stats.reportsSubmitted}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-xs text-slate-400">Projects</p>
+                    <div className="q-subsurface rounded-lg py-2 px-1">
+                      <p className="text-[11px] text-slate-400">Projects</p>
                       <p className="text-sm font-mono-tabular font-semibold text-white">
                         {stats.projectsParticipated}
                       </p>
@@ -206,11 +210,11 @@ export function TeamPage() {
               </div>
 
               {isAdmin && (
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800/80">
+                <div className="flex flex-wrap items-center gap-2 pt-3.5 border-t border-slate-800/70">
                   <button
                     type="button"
                     onClick={() => openEditModal(member)}
-                    className="px-3 py-2 text-xs font-medium bg-[#060911] border border-slate-700 rounded-lg text-slate-200 hover:text-white hover:border-slate-500 min-h-[40px]"
+                    className="q-btn-secondary px-3.5 py-2 text-xs font-medium rounded-xl min-h-[40px]"
                   >
                     Manage Responsibilities
                   </button>
@@ -218,10 +222,10 @@ export function TeamPage() {
                     <button
                       type="button"
                       onClick={() => setToggleTarget(member)}
-                      className={`px-3 py-2 text-xs font-medium rounded-lg border min-h-[40px] ${
+                      className={`px-3.5 py-2 text-xs font-medium rounded-xl border min-h-[40px] transition-colors ${
                         member.isActive
-                          ? 'border-red-800/70 text-red-300 hover:bg-red-950/40'
-                          : 'border-emerald-800/70 text-emerald-300 hover:bg-emerald-950/40'
+                          ? 'q-btn-danger'
+                          : 'border-emerald-800/70 bg-emerald-950/20 text-emerald-300 hover:bg-emerald-950/45'
                       }`}
                     >
                       {member.isActive ? 'Deactivate Account' : 'Reactivate Account'}
@@ -237,13 +241,13 @@ export function TeamPage() {
       {/* Edit Responsibilities Modal */}
       {editingMember && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
+          className="q-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-member-title"
         >
-          <div className="w-full max-w-lg bg-[#0B1120] border border-slate-700 rounded-xl p-6 space-y-4">
-            <h3 id="edit-member-title" className="text-lg font-semibold text-white">
+          <div className="q-modal-panel w-full max-w-lg rounded-2xl p-6 space-y-4">
+            <h3 id="edit-member-title" className="font-display text-lg font-semibold text-white">
               Manage {editingMember.username} ({editingMember.memberId})
             </h3>
             <div className="space-y-1.5">
@@ -255,7 +259,7 @@ export function TeamPage() {
                 type="text"
                 value={editDisplayName}
                 onChange={(e) => setEditDisplayName(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
               />
             </div>
             <div className="space-y-1.5">
@@ -267,14 +271,14 @@ export function TeamPage() {
                 rows={5}
                 value={editResponsibilities}
                 onChange={(e) => setEditResponsibilities(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setEditingMember(null)}
-                className="px-4 py-2 text-sm text-slate-300 bg-slate-900 border border-slate-700 rounded-lg min-h-[40px]"
+                className="q-btn-secondary px-4 py-2 text-sm rounded-xl min-h-[40px]"
               >
                 Cancel
               </button>
@@ -282,7 +286,7 @@ export function TeamPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSaveResponsibilities()}
-                className="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white min-h-[40px]"
+                className="q-btn-primary px-4 py-2 text-sm font-semibold rounded-xl min-h-[40px]"
               >
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>

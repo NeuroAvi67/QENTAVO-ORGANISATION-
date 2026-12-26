@@ -125,27 +125,35 @@ export function AIAssistantPage() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-800/80">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-mono-tabular text-slate-400">
-            <Sparkles className="w-3.5 h-3.5 text-slate-200" aria-hidden="true" />
-            <span>Gemini Operational Intelligence · Server-Side Proxy</span>
+      <div className="q-surface rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/45 to-transparent"
+        />
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-mono-tabular text-blue-300/90">
+              <Sparkles className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />
+              <span>Gemini Operational Intelligence · Server-Side Proxy</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white">
+              AI Assistant
+            </h2>
+            <p className="text-sm text-slate-400">
+              Query live QENTAVO projects, tasks, reports, and ideas through the server-authenticated
+              Gemini assistant.
+            </p>
           </div>
-          <h2 className="font-display text-2xl font-semibold text-white">AI Assistant</h2>
-          <p className="text-sm text-slate-400">
-            Query live QENTAVO projects, tasks, reports, and ideas through the server-authenticated
-            Gemini assistant.
-          </p>
+          {remainingQuota !== null && (
+            <div className="q-subsurface text-xs font-mono-tabular px-3 py-1.5 rounded-xl text-blue-300 shrink-0">
+              Hourly quota remaining: {remainingQuota} / 15
+            </div>
+          )}
         </div>
-        {remainingQuota !== null && (
-          <div className="text-xs font-mono-tabular px-3 py-1.5 rounded-lg bg-[#0B1120] border border-slate-800 text-slate-300 shrink-0">
-            Hourly quota remaining: {remainingQuota} / 15
-          </div>
-        )}
       </div>
 
       {/* Mode Selection Grid */}
-      <section aria-label="Assistant modes" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <section aria-label="Assistant modes" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {availableModes.map((mode) => {
           const active = mode.id === selectedMode;
           return (
@@ -153,13 +161,15 @@ export function AIAssistantPage() {
               key={mode.id}
               type="button"
               onClick={() => handleSelectMode(mode)}
-              className={`text-left p-4 rounded-xl border transition-colors space-y-1.5 ${
+              className={`text-left p-4 rounded-2xl border transition-all space-y-1.5 ${
                 active
-                  ? 'bg-slate-200/10 border-slate-400/70 text-white'
-                  : 'bg-[#0B1120] border-slate-800/80 text-slate-300 hover:border-slate-600'
+                  ? 'bg-blue-500/[0.1] border-blue-400/50 text-white shadow-[inset_0_1px_0_rgba(147,197,253,0.16)]'
+                  : 'q-surface-interactive text-slate-300'
               }`}
             >
-              <p className="text-sm font-semibold text-white">{mode.label}</p>
+              <p className={`text-sm font-semibold ${active ? 'text-blue-200' : 'text-white'}`}>
+                {mode.label}
+              </p>
               <p className="text-xs text-slate-400 leading-relaxed">{mode.description}</p>
             </button>
           );
@@ -167,8 +177,8 @@ export function AIAssistantPage() {
       </section>
 
       {/* Prompt Composer */}
-      <section className="p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-4">
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+      <section className="q-surface p-5 sm:p-6 rounded-2xl space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="ai-prompt" className="text-xs font-medium text-slate-300">
               {activeModeMeta.label} Prompt
@@ -184,19 +194,19 @@ export function AIAssistantPage() {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ask about tasks, project blockers, daily reports, or innovation proposals..."
-            className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-slate-400"
+            className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
           />
 
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 rounded-lg bg-red-950/40 border border-red-800/70 text-xs text-red-200"
+              className="p-3 rounded-xl bg-red-950/35 border border-red-800/60 text-xs text-red-200"
             >
               {errorMsg}
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
               Powered via Supabase Edge Function (<span className="font-mono-tabular">GEMINI_API_KEY</span>{' '}
               free-tier secret).
@@ -204,7 +214,7 @@ export function AIAssistantPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors disabled:opacity-50 min-h-[42px] shrink-0"
+              className="q-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl disabled:opacity-50 min-h-[42px] shrink-0"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{submitting ? 'Analysing...' : 'Run Assistant'}</span>
@@ -229,10 +239,10 @@ export function AIAssistantPage() {
               return (
                 <article
                   key={item.id}
-                  className="p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-3"
+                  className="q-surface p-5 sm:p-6 rounded-2xl space-y-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/70 text-xs font-mono-tabular text-slate-400">
-                    <span className="text-slate-200 font-semibold">{modeLabel}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800/70 text-xs font-mono-tabular text-slate-400">
+                    <span className="text-blue-300 font-semibold">{modeLabel}</span>
                     <span>{item.timestamp}</span>
                   </div>
                   <p className="text-xs text-slate-400 italic">&ldquo;{item.prompt}&rdquo;</p>

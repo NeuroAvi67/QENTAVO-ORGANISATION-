@@ -171,7 +171,7 @@ export function ProjectsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[42px] shrink-0"
+            className="q-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl min-h-[42px] shrink-0"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>New Project</span>
@@ -199,12 +199,12 @@ export function ProjectsPage() {
             return (
               <article
                 key={project.id}
-                className="p-5 sm:p-6 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-5"
+                className="q-surface-interactive p-5 sm:p-6 rounded-2xl space-y-5"
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-slate-400">
-                      <span>{project.id}</span>
+                      <span className="text-blue-300/90">{project.id}</span>
                       <span aria-hidden="true">·</span>
                       <span>
                         {formatDisplayDate(project.startDate, dateFormat)} to{' '}
@@ -248,14 +248,14 @@ export function ProjectsPage() {
                         <button
                           type="button"
                           onClick={() => openEdit(project)}
-                          className="px-3 py-1.5 text-xs font-medium text-slate-200 border border-slate-700 rounded-lg hover:border-slate-500 min-h-[38px]"
+                          className="q-btn-secondary px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(project)}
-                          className="px-3 py-1.5 text-xs font-medium text-red-300 border border-red-800/70 rounded-lg hover:bg-red-950/40 min-h-[38px]"
+                          className="q-btn-danger px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                         >
                           Delete
                         </button>
@@ -264,9 +264,11 @@ export function ProjectsPage() {
                   </div>
                 </div>
 
-                <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-800/80 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-slate-200 transition-all"
+                    className={`h-full transition-all duration-300 ${
+                      project.status === 'completed' ? 'bg-emerald-500' : 'bg-blue-500'
+                    }`}
                     style={{ width: `${progress}%` }}
                   />
                 </div>
@@ -274,7 +276,9 @@ export function ProjectsPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
                   {/* Milestones */}
                   <div className="space-y-2.5">
-                    <h4 className="text-xs font-semibold text-slate-300">Milestones</h4>
+                    <h4 className="text-[11px] uppercase tracking-[0.08em] font-semibold text-slate-400">
+                      Milestones
+                    </h4>
                     {project.milestones.length === 0 ? (
                       <p className="text-xs text-slate-500">No milestones defined yet.</p>
                     ) : (
@@ -282,7 +286,7 @@ export function ProjectsPage() {
                         {project.milestones.map((ms) => (
                           <li
                             key={ms.id}
-                            className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-[#060911] border border-slate-800/80"
+                            className="q-subsurface flex items-center justify-between gap-3 p-3 rounded-xl"
                           >
                             <label className="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer min-w-0">
                               <input
@@ -290,7 +294,7 @@ export function ProjectsPage() {
                                 disabled={!canCollaborate}
                                 checked={ms.completed}
                                 onChange={() => void handleToggleMilestone(project, ms.id)}
-                                className="w-4 h-4 rounded accent-slate-200"
+                                className="w-4 h-4 rounded accent-blue-500"
                               />
                               <span className={ms.completed ? 'line-through text-slate-500' : ''}>
                                 {ms.title}
@@ -308,14 +312,17 @@ export function ProjectsPage() {
                   {/* Collaborative Notes */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <label htmlFor={`notes-${project.id}`} className="text-xs font-semibold text-slate-300">
+                      <label
+                        htmlFor={`notes-${project.id}`}
+                        className="text-[11px] uppercase tracking-[0.08em] font-semibold text-slate-400"
+                      >
                         Shared Project Notes
                       </label>
                       {canCollaborate && (
                         <button
                           type="button"
                           onClick={() => void handleSaveNotes(project)}
-                          className="text-xs font-medium text-slate-200 hover:text-white underline underline-offset-4"
+                          className="text-xs font-medium text-blue-400 hover:text-blue-300 underline underline-offset-4 transition-colors"
                         >
                           Save Notes
                         </button>
@@ -330,7 +337,7 @@ export function ProjectsPage() {
                         setNoteDrafts((prev) => ({ ...prev, [project.id]: e.target.value }))
                       }
                       placeholder="Shared specifications, decisions, or coordination notes..."
-                      className="w-full px-3 py-2 text-xs bg-[#060911] border border-slate-800 rounded-lg text-slate-200 placeholder-slate-500"
+                      className="q-input w-full px-3.5 py-2.5 text-xs rounded-xl"
                     />
                   </div>
                 </div>
@@ -343,16 +350,16 @@ export function ProjectsPage() {
       {/* Create / Edit Project Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 overflow-y-auto"
+          className="q-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="project-modal-title"
         >
           <form
             onSubmit={(e) => void handleSaveProject(e)}
-            className="w-full max-w-2xl bg-[#0B1120] border border-slate-700 rounded-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="q-modal-panel w-full max-w-2xl rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <h3 id="project-modal-title" className="text-lg font-semibold text-white">
+            <h3 id="project-modal-title" className="font-display text-lg font-semibold text-white">
               {editing ? 'Edit Project' : 'Create Shared Project'}
             </h3>
 
@@ -368,7 +375,7 @@ export function ProjectsPage() {
                 maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
               />
             </div>
 
@@ -381,7 +388,7 @@ export function ProjectsPage() {
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
 
@@ -394,7 +401,7 @@ export function ProjectsPage() {
                   id="prj-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 >
                   {PROJECT_STATUSES.map((s) => (
                     <option key={s} value={s}>
@@ -413,7 +420,7 @@ export function ProjectsPage() {
                   required
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 />
               </div>
               <div className="space-y-1.5">
@@ -426,18 +433,18 @@ export function ProjectsPage() {
                   required
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
               <span className="block text-xs font-medium text-slate-300">Project Members</span>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2.5">
                 {members.map((m) => (
                   <label
                     key={m.uid}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#060911] border border-slate-800 text-xs text-slate-200 cursor-pointer"
+                    className="q-subsurface inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-200 cursor-pointer hover:border-slate-500/50 transition-colors"
                   >
                     <input
                       type="checkbox"
@@ -447,6 +454,7 @@ export function ProjectsPage() {
                           e.target.checked ? [...prev, m.uid] : prev.filter((id) => id !== m.uid)
                         );
                       }}
+                      className="accent-blue-500"
                     />
                     <span>{m.displayName}</span>
                   </label>
@@ -470,7 +478,7 @@ export function ProjectsPage() {
                       },
                     ])
                   }
-                  className="text-xs font-medium text-slate-200 hover:text-white underline underline-offset-4"
+                  className="text-xs font-medium text-blue-400 hover:text-blue-300 underline underline-offset-4 transition-colors"
                 >
                   Add Milestone
                 </button>
@@ -487,7 +495,7 @@ export function ProjectsPage() {
                         prev.map((item, i) => (i === idx ? { ...item, title: e.target.value } : item))
                       )
                     }
-                    className="col-span-7 px-3 py-2 text-xs bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[38px]"
+                    className="q-input col-span-7 px-3 py-2 text-xs rounded-xl min-h-[38px]"
                   />
                   <input
                     type="date"
@@ -498,13 +506,13 @@ export function ProjectsPage() {
                         prev.map((item, i) => (i === idx ? { ...item, dueDate: e.target.value } : item))
                       )
                     }
-                    className="col-span-4 px-2.5 py-2 text-xs bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[38px]"
+                    className="q-input col-span-4 px-2.5 py-2 text-xs rounded-xl min-h-[38px]"
                   />
                   <button
                     type="button"
                     aria-label="Remove milestone"
                     onClick={() => setMilestones((prev) => prev.filter((_, i) => i !== idx))}
-                    className="col-span-1 flex items-center justify-center p-2 text-slate-400 hover:text-red-400"
+                    className="col-span-1 flex items-center justify-center p-2 text-slate-400 hover:text-red-400 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -516,14 +524,14 @@ export function ProjectsPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 text-sm text-slate-300 bg-slate-900 border border-slate-700 rounded-lg min-h-[40px]"
+                className="q-btn-secondary px-4 py-2 text-sm rounded-xl min-h-[40px]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white min-h-[40px]"
+                className="q-btn-primary px-4 py-2 text-sm font-semibold rounded-xl min-h-[40px]"
               >
                 {saving ? 'Saving...' : editing ? 'Save Project' : 'Create Project'}
               </button>

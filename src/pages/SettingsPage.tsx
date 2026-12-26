@@ -134,9 +134,9 @@ export function SettingsPage() {
       </div>
 
       {/* Password Management */}
-      <section className="p-5 sm:p-6 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-4">
+      <section className="q-surface p-5 sm:p-6 rounded-2xl space-y-4">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-slate-300" aria-hidden="true" />
+          <KeyRound className="w-4 h-4 text-blue-400" aria-hidden="true" />
           <h3 className="text-base font-semibold text-white">Credential Management</h3>
         </div>
         <form onSubmit={(e) => void handlePasswordSubmit(e)} className="space-y-4 max-w-lg">
@@ -149,7 +149,7 @@ export function SettingsPage() {
                 id="pwd-target"
                 value={targetUid}
                 onChange={(e) => setTargetUid(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
               >
                 {members.map((m) => (
                   <option key={m.uid} value={m.uid}>
@@ -172,7 +172,7 @@ export function SettingsPage() {
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
               />
             </div>
           )}
@@ -190,14 +190,14 @@ export function SettingsPage() {
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+              className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
             />
           </div>
 
           <button
             type="submit"
             disabled={savingPwd}
-            className="px-4 py-2.5 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[42px]"
+            className="q-btn-primary px-4 py-2.5 text-sm font-semibold rounded-xl min-h-[42px]"
           >
             {savingPwd ? 'Updating...' : 'Update Password'}
           </button>
@@ -207,7 +207,7 @@ export function SettingsPage() {
       {/* Admin-Only Organisation Configuration */}
       {isAdmin && (
         <>
-          <section className="p-5 sm:p-6 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-4">
+          <section className="q-surface p-5 sm:p-6 rounded-2xl space-y-4">
             <h3 className="text-base font-semibold text-white">Organisation Configuration</h3>
             <form onSubmit={(e) => void handleOrgSettingsSubmit(e)} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -223,7 +223,7 @@ export function SettingsPage() {
                     maxLength={80}
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                    className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -236,7 +236,7 @@ export function SettingsPage() {
                     maxLength={300}
                     value={logoUrl}
                     onChange={(e) => setLogoUrl(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                    className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
                   />
                 </div>
               </div>
@@ -251,7 +251,7 @@ export function SettingsPage() {
                   maxLength={500}
                   value={orgDescription}
                   onChange={(e) => setOrgDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                  className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
                 />
               </div>
 
@@ -264,7 +264,7 @@ export function SettingsPage() {
                     id="org-tz"
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                    className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                   >
                     <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
                     <option value="UTC">UTC</option>
@@ -281,7 +281,7 @@ export function SettingsPage() {
                     id="org-df"
                     value={dateFormat}
                     onChange={(e) => setDateFormat(e.target.value as DateFormatOption)}
-                    className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                    className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                   >
                     <option value="DD/MM/YYYY">DD/MM/YYYY</option>
                     <option value="YYYY-MM-DD">YYYY-MM-DD</option>
@@ -300,7 +300,7 @@ export function SettingsPage() {
                     max={23}
                     value={reminderHour}
                     onChange={(e) => setReminderHour(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 text-sm font-mono-tabular bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                    className="q-input w-full px-3.5 py-2.5 text-sm font-mono-tabular rounded-xl min-h-[42px]"
                   />
                 </div>
               </div>
@@ -310,7 +310,7 @@ export function SettingsPage() {
                   type="checkbox"
                   checked={notificationsEnabled}
                   onChange={(e) => setNotificationsEnabled(e.target.checked)}
-                  className="w-4 h-4 rounded"
+                  className="w-4 h-4 rounded accent-blue-500"
                 />
                 <span>Enable automatic in-app notifications for assignments and reports</span>
               </label>
@@ -319,7 +319,7 @@ export function SettingsPage() {
                 <button
                   type="submit"
                   disabled={savingOrg}
-                  className="px-4 py-2.5 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[42px]"
+                  className="q-btn-primary px-4 py-2.5 text-sm font-semibold rounded-xl min-h-[42px]"
                 >
                   {savingOrg ? 'Saving...' : 'Save Organisation Settings'}
                 </button>
@@ -329,7 +329,7 @@ export function SettingsPage() {
 
           {/* Data Export & Verified Backup */}
           {snapshot && (
-            <section className="p-5 sm:p-6 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-5">
+            <section className="q-surface p-5 sm:p-6 rounded-2xl space-y-5">
               <div className="space-y-1">
                 <h3 className="text-base font-semibold text-white">Data Export &amp; Verified Backup</h3>
                 <p className="text-xs text-slate-400">
@@ -348,7 +348,7 @@ export function SettingsPage() {
                       'text/csv;charset=utf-8'
                     )
                   }
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#060911] border border-slate-700 rounded-lg text-slate-200 hover:border-slate-500 min-h-[42px]"
+                  className="q-btn-secondary flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl min-h-[42px]"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                   <span>Export Task Records (CSV)</span>
@@ -370,7 +370,7 @@ export function SettingsPage() {
                       'text/csv;charset=utf-8'
                     );
                   }}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#060911] border border-slate-700 rounded-lg text-slate-200 hover:border-slate-500 min-h-[42px]"
+                  className="q-btn-secondary flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl min-h-[42px]"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                   <span>Export Member Contributions (CSV)</span>
@@ -389,7 +389,7 @@ export function SettingsPage() {
                     );
                     exportWeeklyReportPdf(report, orgName, dateFormat);
                   }}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#060911] border border-slate-700 rounded-lg text-slate-200 hover:border-slate-500 min-h-[42px]"
+                  className="q-btn-secondary flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl min-h-[42px]"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                   <span>Export Weekly Report (PDF)</span>
@@ -405,7 +405,7 @@ export function SettingsPage() {
                       'application/json;charset=utf-8'
                     );
                   }}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#060911] border border-slate-700 rounded-lg text-slate-200 hover:border-slate-500 min-h-[42px]"
+                  className="q-btn-secondary flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl min-h-[42px]"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                   <span>Export Workspace Snapshot (JSON)</span>
@@ -415,7 +415,7 @@ export function SettingsPage() {
                   type="button"
                   disabled={exportingVerified}
                   onClick={() => void handleServerVerifiedBackup()}
-                  className="sm:col-span-2 flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[42px] disabled:opacity-50"
+                  className="q-btn-primary sm:col-span-2 flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl min-h-[42px] disabled:opacity-50"
                 >
                   <Database className="w-4 h-4" aria-hidden="true" />
                   <span>
@@ -426,12 +426,12 @@ export function SettingsPage() {
                 </button>
               </div>
 
-              <div className="p-4 rounded-lg bg-[#060911] border border-slate-800/80 space-y-2 text-xs text-slate-300 leading-relaxed">
+              <div className="q-subsurface p-4 rounded-xl space-y-2 text-xs text-slate-300 leading-relaxed">
                 <p className="font-semibold text-white">Supabase Free Plan Backup &amp; Restore Guide</p>
                 <p>
                   Because automated daily backups are a paid Supabase tier feature, QENTAVO provides
                   reproducible version-controlled SQL migrations in{' '}
-                  <span className="font-mono-tabular text-slate-200">supabase/migrations/</span> plus
+                  <span className="font-mono-tabular text-blue-300">supabase/migrations/</span> plus
                   one-click JSON backups. To restore on a fresh project, run the two SQL migration
                   files in Supabase SQL Editor, deploy the Edge Functions, re-run initial account
                   provisioning, and import project/task records via SQL or Supabase Table Editor.

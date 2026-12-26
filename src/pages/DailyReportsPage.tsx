@@ -110,12 +110,12 @@ export function DailyReportsPage() {
 
       {/* Admin Today's Submission Status */}
       {isAdmin && (
-        <section className="p-4 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-2">
+        <section className="q-surface p-4 sm:p-5 rounded-2xl space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-white">
               Today&apos;s Submission Coverage ({formatDisplayDate(todayIso, dateFormat)})
             </h3>
-            <span className="text-xs font-mono-tabular text-slate-400">
+            <span className="text-xs font-mono-tabular text-blue-300">
               {members.filter((m) => m.isActive).length - missingTodayMembers.length} /{' '}
               {members.filter((m) => m.isActive).length} active members submitted
             </span>
@@ -132,7 +132,11 @@ export function DailyReportsPage() {
       )}
 
       {/* Structured Daily Report Form */}
-      <section className="p-5 sm:p-6 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-5">
+      <section className="q-surface p-5 sm:p-6 rounded-2xl space-y-5 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/35 to-transparent"
+        />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-white">Submit Work Update</h3>
           <span className="text-xs font-mono-tabular text-slate-400">
@@ -143,7 +147,7 @@ export function DailyReportsPage() {
         {submittedConfirmation && (
           <div
             role="status"
-            className="p-3.5 rounded-lg bg-emerald-950/35 border border-emerald-800/60 text-sm text-emerald-200 flex items-center gap-2.5"
+            className="p-3.5 rounded-xl bg-emerald-950/35 border border-emerald-800/60 text-sm text-emerald-200 flex items-center gap-2.5"
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
             <span>{submittedConfirmation}</span>
@@ -162,7 +166,7 @@ export function DailyReportsPage() {
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
               />
             </div>
 
@@ -179,7 +183,7 @@ export function DailyReportsPage() {
                 placeholder="e.g. 6.5"
                 value={effortHours}
                 onChange={(e) => setEffortHours(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm font-mono-tabular bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3 py-2.5 text-sm font-mono-tabular rounded-xl min-h-[42px]"
               />
             </div>
 
@@ -191,7 +195,7 @@ export function DailyReportsPage() {
                 id="rpt-project"
                 value={relatedProjectId}
                 onChange={(e) => setRelatedProjectId(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
               >
                 <option value="">None</option>
                 {projects.map((p) => (
@@ -210,7 +214,7 @@ export function DailyReportsPage() {
                 id="rpt-task"
                 value={relatedTaskId}
                 onChange={(e) => setRelatedTaskId(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
               >
                 <option value="">None</option>
                 {tasks
@@ -237,7 +241,7 @@ export function DailyReportsPage() {
               placeholder="Detail concrete deliverables and progress achieved..."
               value={completedWork}
               onChange={(e) => setCompletedWork(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white placeholder-slate-500"
+              className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
             />
           </div>
 
@@ -253,7 +257,7 @@ export function DailyReportsPage() {
                 placeholder="Tasks currently underway..."
                 value={ongoingWork}
                 onChange={(e) => setOngoingWork(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white placeholder-slate-500"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
 
@@ -268,7 +272,7 @@ export function DailyReportsPage() {
                 placeholder="Any technical, operational, or coordination blockers..."
                 value={challenges}
                 onChange={(e) => setChallenges(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white placeholder-slate-500"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
 
@@ -283,7 +287,7 @@ export function DailyReportsPage() {
                 placeholder="Planned priorities for the next workday..."
                 value={nextObjectives}
                 onChange={(e) => setNextObjectives(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white placeholder-slate-500"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
 
@@ -298,7 +302,7 @@ export function DailyReportsPage() {
                 placeholder="Process improvements or observations..."
                 value={ideas}
                 onChange={(e) => setIdeas(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white placeholder-slate-500"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
           </div>
@@ -307,7 +311,7 @@ export function DailyReportsPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2.5 text-sm font-semibold bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors disabled:opacity-50 min-h-[42px]"
+              className="q-btn-primary px-5 py-2.5 text-sm font-semibold rounded-xl disabled:opacity-50 min-h-[42px]"
             >
               {submitting ? 'Submitting Report...' : 'Submit Daily Report'}
             </button>
@@ -330,7 +334,7 @@ export function DailyReportsPage() {
                 id="rpt-filter-member"
                 value={filterMember}
                 onChange={(e) => setFilterMember(e.target.value)}
-                className="px-3 py-2 text-xs bg-[#0B1120] border border-slate-700 rounded-lg text-white min-h-[38px]"
+                className="q-input px-3 py-2 text-xs rounded-xl min-h-[38px]"
               >
                 <option value="all">All Members</option>
                 {members.map((m) => (
@@ -356,15 +360,15 @@ export function DailyReportsPage() {
               return (
                 <article
                   key={rpt.id}
-                  className="p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-3"
+                  className="q-surface-interactive p-5 sm:p-6 rounded-2xl space-y-3.5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/70">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800/70">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-slate-300">
                       <span className="font-semibold text-white">
                         {author?.displayName || rpt.memberId}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{rpt.memberId}</span>
+                      <span className="text-blue-300/90">{rpt.memberId}</span>
                       <span aria-hidden="true">·</span>
                       <span>{formatDisplayDate(rpt.date, dateFormat)}</span>
                       {rpt.effortHours !== undefined && (
@@ -388,37 +392,47 @@ export function DailyReportsPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <p className="text-xs font-medium text-slate-400 mb-1">Work Completed</p>
+                      <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-slate-400 mb-1">
+                        Work Completed
+                      </p>
                       <p className="text-slate-200 whitespace-pre-wrap">{rpt.completedWork}</p>
                     </div>
                     {rpt.ongoingWork && (
                       <div>
-                        <p className="text-xs font-medium text-slate-400 mb-1">Work in Progress</p>
+                        <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-slate-400 mb-1">
+                          Work in Progress
+                        </p>
                         <p className="text-slate-300 whitespace-pre-wrap">{rpt.ongoingWork}</p>
                       </div>
                     )}
                     {rpt.challenges && (
                       <div>
-                        <p className="text-xs font-medium text-slate-400 mb-1">Challenges</p>
+                        <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-slate-400 mb-1">
+                          Challenges
+                        </p>
                         <p className="text-amber-200/90 whitespace-pre-wrap">{rpt.challenges}</p>
                       </div>
                     )}
                     {rpt.nextObjectives && (
                       <div>
-                        <p className="text-xs font-medium text-slate-400 mb-1">Tomorrow&apos;s Objectives</p>
+                        <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-slate-400 mb-1">
+                          Tomorrow&apos;s Objectives
+                        </p>
                         <p className="text-slate-300 whitespace-pre-wrap">{rpt.nextObjectives}</p>
                       </div>
                     )}
                     {rpt.ideas && (
                       <div className="md:col-span-2">
-                        <p className="text-xs font-medium text-slate-400 mb-1">Ideas &amp; Suggestions</p>
+                        <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-slate-400 mb-1">
+                          Ideas &amp; Suggestions
+                        </p>
                         <p className="text-slate-300 whitespace-pre-wrap">{rpt.ideas}</p>
                       </div>
                     )}
                   </div>
 
                   {rpt.adminFeedback && (
-                    <div className="p-3 rounded-lg bg-[#060911] border border-slate-800 text-xs text-slate-300">
+                    <div className="q-subsurface p-3 rounded-xl text-xs text-slate-300">
                       <span className="font-semibold text-white">Review Feedback: </span>
                       {rpt.adminFeedback}
                     </div>
@@ -437,12 +451,12 @@ export function DailyReportsPage() {
                         onChange={(e) =>
                           setFeedbackDrafts((prev) => ({ ...prev, [rpt.id]: e.target.value }))
                         }
-                        className="flex-1 px-3 py-2 text-xs bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[38px]"
+                        className="q-input flex-1 px-3 py-2 text-xs rounded-xl min-h-[38px]"
                       />
                       <button
                         type="button"
                         onClick={() => void handleSaveFeedback(rpt.id, rpt.authorUid)}
-                        className="px-3.5 py-2 text-xs font-medium bg-slate-200 text-slate-950 rounded-lg hover:bg-white min-h-[38px] shrink-0"
+                        className="q-btn-secondary px-3.5 py-2 text-xs font-medium rounded-xl min-h-[38px] shrink-0"
                       >
                         Mark Reviewed
                       </button>

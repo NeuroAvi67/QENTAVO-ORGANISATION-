@@ -224,7 +224,7 @@ export function TasksPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[42px] shrink-0"
+            className="q-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl min-h-[42px] shrink-0"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Create Task</span>
@@ -233,10 +233,10 @@ export function TasksPage() {
       </div>
 
       {/* Filters Toolbar */}
-      <div className="p-4 rounded-xl bg-[#0B1120] border border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+      <div className="q-surface p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <div className="relative lg:col-span-2">
           <Search
-            className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
           <label htmlFor="task-search" className="sr-only">
@@ -251,7 +251,7 @@ export function TasksPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white placeholder-slate-500 min-h-[40px]"
+            className="q-input w-full pl-10 pr-3 py-2 text-sm rounded-xl min-h-[40px]"
           />
         </div>
 
@@ -266,7 +266,7 @@ export function TasksPage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[40px]"
+            className="q-input w-full px-3 py-2 text-sm rounded-xl min-h-[40px]"
           >
             <option value="all">All Statuses</option>
             {TASK_STATUSES.map((s) => (
@@ -288,7 +288,7 @@ export function TasksPage() {
               setPriorityFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[40px]"
+            className="q-input w-full px-3 py-2 text-sm rounded-xl min-h-[40px]"
           >
             <option value="all">All Priorities</option>
             {TASK_PRIORITIES.map((p) => (
@@ -310,7 +310,7 @@ export function TasksPage() {
               setAssigneeFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[40px]"
+            className="q-input w-full px-3 py-2 text-sm rounded-xl min-h-[40px]"
           >
             <option value="all">All Members</option>
             {members.map((m) => (
@@ -329,7 +329,7 @@ export function TasksPage() {
             id="sort-tasks"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'deadline' | 'updated' | 'priority')}
-            className="w-full px-3 py-2 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[40px]"
+            className="q-input w-full px-3 py-2 text-sm rounded-xl min-h-[40px]"
           >
             <option value="deadline">Sort: Deadline</option>
             <option value="priority">Sort: Priority</option>
@@ -346,7 +346,7 @@ export function TasksPage() {
               setShowArchived((v) => !v);
               setPage(1);
             }}
-            className="text-xs font-medium text-slate-300 hover:text-white underline underline-offset-4"
+            className="text-xs font-medium text-blue-300 hover:text-blue-200 underline underline-offset-4 transition-colors"
           >
             {showArchived ? 'View Active Tasks' : 'View Archived Tasks'}
           </button>
@@ -365,7 +365,7 @@ export function TasksPage() {
           onAction={isAdmin && tasks.length === 0 ? openCreateModal : undefined}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {pagedTasks.map((task) => {
             const assignee = memberMap.get(task.assignedTo);
             const project = projectMap.get(task.projectId);
@@ -374,12 +374,12 @@ export function TasksPage() {
             return (
               <article
                 key={task.id}
-                className="p-4 sm:p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-3"
+                className="q-surface-interactive p-4 sm:p-5 rounded-2xl space-y-3.5"
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-slate-400">
-                      <span>{task.id}</span>
+                      <span className="text-blue-300/90">{task.id}</span>
                       <span aria-hidden="true">·</span>
                       <span>{PRIORITY_LABELS[task.priority]} Priority</span>
                       <span aria-hidden="true">·</span>
@@ -387,7 +387,7 @@ export function TasksPage() {
                       {project && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span>Project: {project.name}</span>
+                          <span className="text-slate-300">Project: {project.name}</span>
                         </>
                       )}
                     </div>
@@ -405,7 +405,7 @@ export function TasksPage() {
 
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
                     <StatusIndicator tone={statusTone(task.status)} label={STATUS_LABELS[task.status]} />
-                    <span className="text-xs font-mono-tabular text-slate-300">
+                    <span className="text-xs font-mono-tabular text-slate-200">
                       {task.progress}%
                     </span>
 
@@ -424,7 +424,7 @@ export function TasksPage() {
                               task.progress
                             )
                           }
-                          className="px-2.5 py-1.5 text-xs bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[38px]"
+                          className="q-input px-2.5 py-1.5 text-xs rounded-xl min-h-[38px]"
                         >
                           {TASK_STATUSES.map((s) => (
                             <option key={s} value={s}>
@@ -448,7 +448,7 @@ export function TasksPage() {
                               void handleMemberProgressChange(task, task.status, val);
                             }
                           }}
-                          className="w-16 px-2 py-1.5 text-xs font-mono-tabular bg-[#060911] border border-slate-700 rounded-lg text-white text-right min-h-[38px]"
+                          className="q-input w-16 px-2 py-1.5 text-xs font-mono-tabular rounded-xl text-right min-h-[38px]"
                         />
                       </div>
                     )}
@@ -458,21 +458,21 @@ export function TasksPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(task)}
-                          className="px-3 py-1.5 text-xs font-medium text-slate-200 border border-slate-700 rounded-lg hover:border-slate-500 min-h-[38px]"
+                          className="q-btn-secondary px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleArchiveToggle(task)}
-                          className="px-3 py-1.5 text-xs font-medium text-slate-300 border border-slate-700 rounded-lg hover:border-slate-500 min-h-[38px]"
+                          className="q-btn-secondary px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                         >
                           {task.isArchived ? 'Restore' : 'Archive'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(task)}
-                          className="px-3 py-1.5 text-xs font-medium text-red-300 border border-red-800/70 rounded-lg hover:bg-red-950/40 min-h-[38px]"
+                          className="q-btn-danger px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                         >
                           Delete
                         </button>
@@ -481,10 +481,10 @@ export function TasksPage() {
                   </div>
                 </div>
 
-                <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-800/80 rounded-full overflow-hidden">
                   <div
-                    className={`h-full transition-all ${
-                      task.status === 'completed' ? 'bg-emerald-500' : 'bg-slate-300'
+                    className={`h-full transition-all duration-300 ${
+                      task.status === 'completed' ? 'bg-emerald-500' : 'bg-blue-500'
                     }`}
                     style={{ width: `${task.progress}%` }}
                   />
@@ -503,7 +503,7 @@ export function TasksPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => p - 1)}
-                  className="px-3 py-1.5 border border-slate-700 rounded-lg text-slate-200 disabled:opacity-40 min-h-[36px]"
+                  className="q-btn-secondary px-3.5 py-1.5 rounded-xl disabled:opacity-40 min-h-[38px]"
                 >
                   Previous
                 </button>
@@ -511,7 +511,7 @@ export function TasksPage() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="px-3 py-1.5 border border-slate-700 rounded-lg text-slate-200 disabled:opacity-40 min-h-[36px]"
+                  className="q-btn-secondary px-3.5 py-1.5 rounded-xl disabled:opacity-40 min-h-[38px]"
                 >
                   Next
                 </button>
@@ -524,16 +524,16 @@ export function TasksPage() {
       {/* Create / Edit Task Modal (Admin) */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 overflow-y-auto"
+          className="q-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="task-modal-title"
         >
           <form
             onSubmit={(e) => void handleFormSubmit(e)}
-            className="w-full max-w-xl bg-[#0B1120] border border-slate-700 rounded-xl p-6 space-y-4"
+            className="q-modal-panel w-full max-w-xl rounded-2xl p-6 space-y-4"
           >
-            <h3 id="task-modal-title" className="text-lg font-semibold text-white">
+            <h3 id="task-modal-title" className="font-display text-lg font-semibold text-white">
               {editingTask ? 'Edit Task' : 'Create & Assign Task'}
             </h3>
 
@@ -549,7 +549,7 @@ export function TasksPage() {
                 maxLength={140}
                 value={formTitle}
                 onChange={(e) => setFormTitle(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
               />
             </div>
 
@@ -563,7 +563,7 @@ export function TasksPage() {
                 maxLength={2500}
                 value={formDesc}
                 onChange={(e) => setFormDesc(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
 
@@ -576,7 +576,7 @@ export function TasksPage() {
                   id="task-assignee"
                   value={formAssignee}
                   onChange={(e) => setFormAssignee(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 >
                   {members.map((m) => (
                     <option key={m.uid} value={m.uid}>
@@ -594,7 +594,7 @@ export function TasksPage() {
                   id="task-project"
                   value={formProjectId}
                   onChange={(e) => setFormProjectId(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 >
                   <option value="">Independent Task</option>
                   {projects.map((p) => (
@@ -613,7 +613,7 @@ export function TasksPage() {
                   id="task-priority"
                   value={formPriority}
                   onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 >
                   {TASK_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
@@ -633,7 +633,7 @@ export function TasksPage() {
                   required
                   value={formDeadline}
                   onChange={(e) => setFormDeadline(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 />
               </div>
 
@@ -645,7 +645,7 @@ export function TasksPage() {
                   id="task-status"
                   value={formStatus}
                   onChange={(e) => setFormStatus(e.target.value as TaskStatus)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 >
                   {TASK_STATUSES.map((s) => (
                     <option key={s} value={s}>
@@ -666,7 +666,7 @@ export function TasksPage() {
                   max={100}
                   value={formProgress}
                   onChange={(e) => setFormProgress(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 text-sm font-mono-tabular bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm font-mono-tabular rounded-xl min-h-[42px]"
                 />
               </div>
             </div>
@@ -675,14 +675,14 @@ export function TasksPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 text-sm text-slate-300 bg-slate-900 border border-slate-700 rounded-lg min-h-[40px]"
+                className="q-btn-secondary px-4 py-2 text-sm rounded-xl min-h-[40px]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white min-h-[40px]"
+                className="q-btn-primary px-4 py-2 text-sm font-semibold rounded-xl min-h-[40px]"
               >
                 {submitting ? 'Saving...' : editingTask ? 'Save Changes' : 'Assign Task'}
               </button>

@@ -27,10 +27,10 @@ export function MemberMonogram({
 
   return (
     <div
-      className={`${sizeClass} rounded-lg border flex items-center justify-center font-mono-tabular font-semibold shrink-0 ${
+      className={`${sizeClass} rounded-lg border flex items-center justify-center font-mono-tabular font-semibold shrink-0 transition-colors ${
         !isActive
-          ? 'bg-slate-900 border-slate-800 text-slate-500'
-          : 'bg-[#11192E] border-slate-700/70 text-slate-200'
+          ? 'bg-[#070B14] border-slate-800 text-slate-500'
+          : 'bg-gradient-to-br from-[#16223B] to-[#0B1221] border-slate-700/70 text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
       }`}
       aria-hidden="true"
     >
@@ -54,7 +54,7 @@ export function StatusIndicator({
       : tone === 'danger'
       ? 'text-red-400'
       : tone === 'info'
-      ? 'text-slate-200'
+      ? 'text-blue-400'
       : 'text-slate-400';
 
   const Icon =
@@ -88,15 +88,16 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <div className="border border-slate-800/80 bg-[#0B1120]/70 rounded-xl p-8 text-center space-y-3">
-      <h3 className="text-base font-semibold text-white">{title}</h3>
+    <div className="q-surface rounded-xl p-8 sm:p-10 text-center space-y-3">
+      <div className="w-10 h-0.5 bg-gradient-to-r from-transparent via-blue-500/50 to-transparent mx-auto mb-1" />
+      <h3 className="font-display text-base font-semibold text-white">{title}</h3>
       <p className="text-sm text-slate-400 max-w-md mx-auto leading-relaxed">{description}</p>
       {actionLabel && onAction && (
         <div className="pt-2">
           <button
             type="button"
             onClick={onAction}
-            className="px-4 py-2 text-sm font-medium bg-slate-200 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[40px]"
+            className="q-btn-primary px-4 py-2 text-sm font-medium rounded-lg min-h-[40px]"
           >
             {actionLabel}
           </button>
@@ -112,7 +113,7 @@ export function LoadingSkeleton({ rows = 4 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, idx) => (
         <div
           key={idx}
-          className="h-14 rounded-lg bg-[#0B1120] border border-slate-800/80 opacity-75"
+          className="q-skeleton h-14 rounded-xl"
         />
       ))}
     </div>
@@ -142,13 +143,13 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 q-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md bg-[#0B1120] border border-slate-700/80 rounded-xl p-6 space-y-4">
-        <h2 id="confirm-dialog-title" className="text-lg font-semibold text-white">
+      <div className="w-full max-w-md q-modal-panel rounded-xl p-6 space-y-4">
+        <h2 id="confirm-dialog-title" className="font-display text-lg font-semibold text-white">
           {title}
         </h2>
         <p className="text-sm text-slate-300 leading-relaxed">{message}</p>
@@ -157,7 +158,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium text-slate-300 bg-slate-900 border border-slate-700 rounded-lg hover:text-white hover:border-slate-500 transition-colors min-h-[40px]"
+            className="q-btn-secondary px-4 py-2 text-sm font-medium rounded-lg min-h-[40px]"
           >
             Cancel
           </button>
@@ -165,11 +166,11 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors min-h-[40px] ${
+            className={`px-4 py-2 text-sm font-medium rounded-lg min-h-[40px] disabled:opacity-50 ${
               destructive
-                ? 'bg-red-600 text-white hover:bg-red-500'
-                : 'bg-slate-200 text-slate-950 hover:bg-white'
-            } disabled:opacity-50`}
+                ? 'bg-red-600 text-white border border-red-500/60 hover:bg-red-500 transition-colors'
+                : 'q-btn-primary'
+            }`}
           >
             {busy ? 'Processing...' : confirmLabel}
           </button>
@@ -196,7 +197,7 @@ export function ToastViewport({
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex items-start justify-between gap-3 p-3.5 rounded-lg bg-[#0D1424] border border-slate-700/80 text-sm text-slate-100 shadow-lg"
+          className="pointer-events-auto q-toast-enter q-modal-panel flex items-start justify-between gap-3 p-3.5 rounded-xl text-sm text-slate-100"
         >
           <div className="flex items-start gap-2.5">
             {toast.tone === 'success' ? (
@@ -204,7 +205,7 @@ export function ToastViewport({
             ) : toast.tone === 'error' ? (
               <AlertTriangle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
             ) : (
-              <Info className="w-4 h-4 text-slate-300 mt-0.5 shrink-0" />
+              <Info className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
             )}
             <span>{toast.text}</span>
           </div>
@@ -212,7 +213,7 @@ export function ToastViewport({
             type="button"
             aria-label="Dismiss notification"
             onClick={() => onDismiss(toast.id)}
-            className="text-slate-400 hover:text-white p-0.5 shrink-0"
+            className="text-slate-400 hover:text-white p-0.5 shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

@@ -118,7 +118,7 @@ export function AnnouncementsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[42px] shrink-0"
+            className="q-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl min-h-[42px] shrink-0"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Publish Announcement</span>
@@ -140,28 +140,34 @@ export function AnnouncementsPage() {
             return (
               <article
                 key={ann.id}
-                className="p-5 sm:p-6 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-3"
+                className="q-surface-interactive p-5 sm:p-6 rounded-2xl space-y-3 relative overflow-hidden"
               >
+                {ann.isPinned && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/55 to-transparent"
+                  />
+                )}
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-slate-400">
-                      <span>{author?.displayName || 'QENTAVO'}</span>
+                      <span className="text-slate-200">{author?.displayName || 'QENTAVO'}</span>
                       <span aria-hidden="true">·</span>
                       <span>{formatDisplayDateTime(ann.createdAt, timezone, dateFormat)}</span>
                       {ann.isPinned && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 text-slate-200">
+                          <span className="inline-flex items-center gap-1 text-blue-300">
                             <Pin className="w-3 h-3" aria-hidden="true" />
                             <span>Pinned</span>
                           </span>
                         </>
                       )}
                     </div>
-                    <h3 className="text-lg font-semibold text-white">{ann.title}</h3>
+                    <h3 className="font-display text-lg font-semibold text-white">{ann.title}</h3>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-2.5 shrink-0">
                     <StatusIndicator
                       tone={
                         ann.priority === 'urgent'
@@ -177,14 +183,14 @@ export function AnnouncementsPage() {
                         <button
                           type="button"
                           onClick={() => openEdit(ann)}
-                          className="px-3 py-1.5 text-xs font-medium text-slate-200 border border-slate-700 rounded-lg hover:border-slate-500 min-h-[38px]"
+                          className="q-btn-secondary px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(ann)}
-                          className="px-3 py-1.5 text-xs font-medium text-red-300 border border-red-800/70 rounded-lg hover:bg-red-950/40 min-h-[38px]"
+                          className="q-btn-danger px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                         >
                           Delete
                         </button>
@@ -203,16 +209,16 @@ export function AnnouncementsPage() {
 
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
+          className="q-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="ann-modal-title"
         >
           <form
             onSubmit={(e) => void handleSave(e)}
-            className="w-full max-w-lg bg-[#0B1120] border border-slate-700 rounded-xl p-6 space-y-4"
+            className="q-modal-panel w-full max-w-lg rounded-2xl p-6 space-y-4"
           >
-            <h3 id="ann-modal-title" className="text-lg font-semibold text-white">
+            <h3 id="ann-modal-title" className="font-display text-lg font-semibold text-white">
               {editing ? 'Edit Announcement' : 'Publish Official Announcement'}
             </h3>
 
@@ -228,7 +234,7 @@ export function AnnouncementsPage() {
                 maxLength={140}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
               />
             </div>
 
@@ -244,7 +250,7 @@ export function AnnouncementsPage() {
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
 
@@ -257,7 +263,7 @@ export function AnnouncementsPage() {
                   id="ann-prio"
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as AnnouncementPriority)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 >
                   {ANNOUNCEMENT_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
@@ -271,7 +277,7 @@ export function AnnouncementsPage() {
                   type="checkbox"
                   checked={isPinned}
                   onChange={(e) => setIsPinned(e.target.checked)}
-                  className="w-4 h-4 rounded"
+                  className="w-4 h-4 rounded accent-blue-500"
                 />
                 <span>Pin to top of announcements</span>
               </label>
@@ -281,14 +287,14 @@ export function AnnouncementsPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 text-sm text-slate-300 bg-slate-900 border border-slate-700 rounded-lg min-h-[40px]"
+                className="q-btn-secondary px-4 py-2 text-sm rounded-xl min-h-[40px]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white min-h-[40px]"
+                className="q-btn-primary px-4 py-2 text-sm font-semibold rounded-xl min-h-[40px]"
               >
                 {saving ? 'Publishing...' : editing ? 'Save Changes' : 'Publish'}
               </button>

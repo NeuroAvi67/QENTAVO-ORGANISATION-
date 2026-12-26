@@ -126,7 +126,7 @@ export function IdeasPage() {
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[42px] shrink-0"
+          className="q-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl min-h-[42px] shrink-0"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>{showForm ? 'Close Form' : 'Submit Idea'}</span>
@@ -136,9 +136,9 @@ export function IdeasPage() {
       {showForm && (
         <form
           onSubmit={(e) => void handleSubmitIdea(e)}
-          className="p-5 sm:p-6 rounded-xl bg-[#0B1120] border border-slate-700 space-y-4"
+          className="q-surface p-5 sm:p-6 rounded-2xl space-y-4"
         >
-          <h3 className="text-base font-semibold text-white">New Proposal</h3>
+          <h3 className="font-display text-base font-semibold text-white">New Proposal</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label htmlFor="idea-title" className="block text-xs font-medium text-slate-300">
@@ -152,7 +152,7 @@ export function IdeasPage() {
                 maxLength={140}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
               />
             </div>
             <div className="space-y-1.5">
@@ -163,7 +163,7 @@ export function IdeasPage() {
                 id="idea-project"
                 value={relatedProjectId}
                 onChange={(e) => setRelatedProjectId(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
               >
                 <option value="">General Organisation</option>
                 {projects.map((p) => (
@@ -186,7 +186,7 @@ export function IdeasPage() {
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+              className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
             />
           </div>
 
@@ -202,7 +202,7 @@ export function IdeasPage() {
                 rows={3}
                 value={problem}
                 onChange={(e) => setProblem(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
             <div className="space-y-1.5">
@@ -216,7 +216,7 @@ export function IdeasPage() {
                 rows={3}
                 value={solution}
                 onChange={(e) => setSolution(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
             <div className="space-y-1.5">
@@ -230,7 +230,7 @@ export function IdeasPage() {
                 rows={3}
                 value={expectedBenefit}
                 onChange={(e) => setExpectedBenefit(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
           </div>
@@ -239,14 +239,14 @@ export function IdeasPage() {
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="px-4 py-2 text-sm text-slate-300 bg-slate-900 border border-slate-700 rounded-lg min-h-[40px]"
+              className="q-btn-secondary px-4 py-2 text-sm rounded-xl min-h-[40px]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white min-h-[40px]"
+              className="q-btn-primary px-4 py-2 text-sm font-semibold rounded-xl min-h-[40px]"
             >
               {submitting ? 'Submitting...' : 'Submit Proposal'}
             </button>
@@ -259,10 +259,10 @@ export function IdeasPage() {
         <button
           type="button"
           onClick={() => setStatusFilter('all')}
-          className={`px-3 py-1.5 text-xs font-medium rounded-lg border min-h-[36px] ${
+          className={`px-3.5 py-1.5 text-xs font-medium rounded-xl border min-h-[38px] transition-colors ${
             statusFilter === 'all'
-              ? 'bg-slate-200 text-slate-950 border-slate-200'
-              : 'bg-[#0B1120] text-slate-300 border-slate-800 hover:border-slate-600'
+              ? 'bg-blue-500/15 text-blue-300 border-blue-400/40'
+              : 'q-btn-secondary'
           }`}
         >
           All ({ideas.length})
@@ -272,10 +272,10 @@ export function IdeasPage() {
             key={st}
             type="button"
             onClick={() => setStatusFilter(st)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg border min-h-[36px] ${
+            className={`px-3.5 py-1.5 text-xs font-medium rounded-xl border min-h-[38px] transition-colors ${
               statusFilter === st
-                ? 'bg-slate-200 text-slate-950 border-slate-200'
-                : 'bg-[#0B1120] text-slate-300 border-slate-800 hover:border-slate-600'
+                ? 'bg-blue-500/15 text-blue-300 border-blue-400/40'
+                : 'q-btn-secondary'
             }`}
           >
             {IDEA_STATUS_LABELS[st]}
@@ -298,12 +298,12 @@ export function IdeasPage() {
             return (
               <article
                 key={idea.id}
-                className="p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-4"
+                className="q-surface-interactive p-5 sm:p-6 rounded-2xl space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-slate-400">
-                      <span>{author?.displayName || idea.submittedBy}</span>
+                      <span className="text-blue-300/90">{author?.displayName || idea.submittedBy}</span>
                       <span aria-hidden="true">·</span>
                       <span>{formatDisplayDateTime(idea.createdAt, timezone, dateFormat)}</span>
                       {project && (
@@ -319,7 +319,7 @@ export function IdeasPage() {
                         </>
                       )}
                     </div>
-                    <h3 className="text-lg font-semibold text-white">{idea.title}</h3>
+                    <h3 className="font-display text-lg font-semibold text-white">{idea.title}</h3>
                     <p className="text-sm text-slate-300">{idea.description}</p>
                   </div>
 
@@ -329,7 +329,7 @@ export function IdeasPage() {
                       <button
                         type="button"
                         onClick={() => openReview(idea)}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-200 border border-slate-700 rounded-lg hover:border-slate-500 min-h-[38px]"
+                        className="q-btn-secondary px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                       >
                         Review &amp; Categorise
                       </button>
@@ -337,23 +337,29 @@ export function IdeasPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-slate-800/70 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3.5 border-t border-slate-800/70 text-xs">
                   <div>
-                    <p className="font-medium text-slate-400 mb-1">Problem</p>
+                    <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-slate-400 mb-1">
+                      Problem
+                    </p>
                     <p className="text-slate-300 leading-relaxed">{idea.problem}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-slate-400 mb-1">Proposed Solution</p>
+                    <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-slate-400 mb-1">
+                      Proposed Solution
+                    </p>
                     <p className="text-slate-300 leading-relaxed">{idea.solution}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-slate-400 mb-1">Expected Benefit</p>
+                    <p className="text-[11px] uppercase tracking-[0.06em] font-medium text-slate-400 mb-1">
+                      Expected Benefit
+                    </p>
                     <p className="text-slate-300 leading-relaxed">{idea.expectedBenefit}</p>
                   </div>
                 </div>
 
                 {idea.adminNotes && (
-                  <div className="p-3 rounded-lg bg-[#060911] border border-slate-800 text-xs text-slate-300">
+                  <div className="q-subsurface p-3 rounded-xl text-xs text-slate-300">
                     <span className="font-semibold text-white">Review Notes: </span>
                     {idea.adminNotes}
                   </div>
@@ -367,16 +373,16 @@ export function IdeasPage() {
       {/* Admin Review Modal */}
       {reviewTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
+          className="q-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="review-idea-title"
         >
           <form
             onSubmit={(e) => void handleSaveReview(e)}
-            className="w-full max-w-lg bg-[#0B1120] border border-slate-700 rounded-xl p-6 space-y-4"
+            className="q-modal-panel w-full max-w-lg rounded-2xl p-6 space-y-4"
           >
-            <h3 id="review-idea-title" className="text-lg font-semibold text-white">
+            <h3 id="review-idea-title" className="font-display text-lg font-semibold text-white">
               Review: {reviewTarget.title}
             </h3>
 
@@ -389,7 +395,7 @@ export function IdeasPage() {
                   id="rev-status"
                   value={reviewStatus}
                   onChange={(e) => setReviewStatus(e.target.value as IdeaStatus)}
-                  className="w-full px-3 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3 py-2.5 text-sm rounded-xl min-h-[42px]"
                 >
                   {IDEA_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -408,7 +414,7 @@ export function IdeasPage() {
                   placeholder="e.g. Product, Automation, Ops"
                   value={reviewCategory}
                   onChange={(e) => setReviewCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                  className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
                 />
               </div>
             </div>
@@ -422,7 +428,7 @@ export function IdeasPage() {
                 rows={3}
                 value={reviewNotes}
                 onChange={(e) => setReviewNotes(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
 
@@ -430,14 +436,14 @@ export function IdeasPage() {
               <button
                 type="button"
                 onClick={() => setReviewTarget(null)}
-                className="px-4 py-2 text-sm text-slate-300 bg-slate-900 border border-slate-700 rounded-lg min-h-[40px]"
+                className="q-btn-secondary px-4 py-2 text-sm rounded-xl min-h-[40px]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white min-h-[40px]"
+                className="q-btn-primary px-4 py-2 text-sm font-semibold rounded-xl min-h-[40px]"
               >
                 {submitting ? 'Saving...' : 'Save Decision'}
               </button>

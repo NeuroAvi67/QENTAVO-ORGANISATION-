@@ -53,10 +53,10 @@ export function ActivityHistoryPage() {
         </p>
       </div>
 
-      <div className="p-4 rounded-xl bg-[#0B1120] border border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="q-surface p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="relative">
           <Search
-            className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
           <label htmlFor="log-search" className="sr-only">
@@ -71,7 +71,7 @@ export function ActivityHistoryPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white placeholder-slate-500 min-h-[40px]"
+            className="q-input w-full pl-10 pr-3 py-2 text-sm rounded-xl min-h-[40px]"
           />
         </div>
 
@@ -86,7 +86,7 @@ export function ActivityHistoryPage() {
               setActorFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[40px]"
+            className="q-input w-full px-3 py-2 text-sm rounded-xl min-h-[40px]"
           >
             <option value="all">All Actors</option>
             {members.map((m) => (
@@ -108,7 +108,7 @@ export function ActivityHistoryPage() {
               setTypeFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full px-3 py-2 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[40px]"
+            className="q-input w-full px-3 py-2 text-sm rounded-xl min-h-[40px]"
           >
             <option value="all">All Resource Types</option>
             {resourceTypes.map((rt) => (
@@ -126,30 +126,30 @@ export function ActivityHistoryPage() {
           description="Operational actions automatically generate immutable audit log entries here."
         />
       ) : (
-        <div className="rounded-xl bg-[#0B1120] border border-slate-800/80 overflow-hidden">
+        <div className="q-surface rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 text-slate-400">
-                  <th className="py-3 px-4 font-medium">Timestamp</th>
-                  <th className="py-3 px-4 font-medium">Actor</th>
-                  <th className="py-3 px-4 font-medium">Event</th>
-                  <th className="py-3 px-4 font-medium">Resource</th>
-                  <th className="py-3 px-4 font-medium">Details</th>
+                <tr className="border-b border-slate-800/80 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th className="py-3.5 px-4 font-medium">Timestamp</th>
+                  <th className="py-3.5 px-4 font-medium">Actor</th>
+                  <th className="py-3.5 px-4 font-medium">Event</th>
+                  <th className="py-3.5 px-4 font-medium">Resource</th>
+                  <th className="py-3.5 px-4 font-medium">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-slate-800/60">
                 {pagedLogs.map((log) => {
                   const actor = memberMap.get(log.actorUid);
                   return (
-                    <tr key={log.id} className="hover:bg-slate-800/20">
+                    <tr key={log.id} className="hover:bg-slate-800/25 transition-colors">
                       <td className="py-3 px-4 font-mono-tabular text-slate-400 whitespace-nowrap">
                         {formatDisplayDateTime(log.timestamp, timezone, dateFormat)}
                       </td>
                       <td className="py-3 px-4 text-white font-medium whitespace-nowrap">
                         {actor ? `${actor.displayName} (${actor.memberId})` : log.actorUid}
                       </td>
-                      <td className="py-3 px-4 font-mono-tabular text-slate-200 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono-tabular text-blue-300 whitespace-nowrap">
                         {log.eventType}
                       </td>
                       <td className="py-3 px-4 font-mono-tabular text-slate-400 whitespace-nowrap">
@@ -167,7 +167,7 @@ export function ActivityHistoryPage() {
             </table>
           </div>
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800 text-xs text-slate-400">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-800/80 text-xs text-slate-400">
               <span className="font-mono-tabular">
                 Page {page} of {totalPages}
               </span>
@@ -176,7 +176,7 @@ export function ActivityHistoryPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => p - 1)}
-                  className="px-3 py-1.5 border border-slate-700 rounded-lg text-slate-200 disabled:opacity-40"
+                  className="q-btn-secondary px-3.5 py-1.5 rounded-xl disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -184,7 +184,7 @@ export function ActivityHistoryPage() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="px-3 py-1.5 border border-slate-700 rounded-lg text-slate-200 disabled:opacity-40"
+                  className="q-btn-secondary px-3.5 py-1.5 rounded-xl disabled:opacity-40"
                 >
                   Next
                 </button>

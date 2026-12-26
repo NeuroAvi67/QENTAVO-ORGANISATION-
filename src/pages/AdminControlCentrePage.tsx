@@ -51,7 +51,7 @@ export function AdminControlCentrePage() {
 
   if (!isAdmin) {
     return (
-      <div className="p-6 rounded-xl bg-[#0B1120] border border-slate-800 text-sm text-slate-300">
+      <div className="q-surface p-6 rounded-2xl text-sm text-slate-300">
         Access to Control Centre is restricted.
       </div>
     );
@@ -146,65 +146,82 @@ export function AdminControlCentrePage() {
 
   return (
     <div className="space-y-8">
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-800/80">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-mono-tabular text-slate-400">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-200" aria-hidden="true" />
-            <span>Central Governance &amp; Operational Controls</span>
+      <section className="q-surface rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/45 to-transparent"
+        />
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-mono-tabular text-blue-300/90">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />
+              <span>Central Governance &amp; Operational Controls</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white">
+              Control Centre
+            </h2>
+            <p className="text-sm text-slate-400">
+              Manage all five accounts, security resets, review queues, blocked deliverables, and verified backups.
+            </p>
           </div>
-          <h2 className="font-display text-2xl font-semibold text-white">Control Centre</h2>
-          <p className="text-sm text-slate-400">
-            Manage all five accounts, security resets, review queues, blocked deliverables, and verified backups.
-          </p>
-        </div>
 
-        <button
-          type="button"
-          disabled={busyAction}
-          onClick={() => void handleVerifiedExport()}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-slate-100 text-slate-950 rounded-lg hover:bg-white transition-colors min-h-[42px] shrink-0"
-        >
-          <Database className="w-4 h-4" aria-hidden="true" />
-          <span>Export Verified Backup</span>
-        </button>
+          <button
+            type="button"
+            disabled={busyAction}
+            onClick={() => void handleVerifiedExport()}
+            className="q-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl min-h-[42px] shrink-0"
+          >
+            <Database className="w-4 h-4" aria-hidden="true" />
+            <span>Export Verified Backup</span>
+          </button>
+        </div>
       </section>
 
       {/* Operational Health Strip */}
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-1">
-          <span className="text-xs text-slate-400">Active Accounts</span>
-          <p className="text-2xl font-display font-semibold text-white tabular-nums">
-            {members.filter((m) => m.isActive).length} / {members.length}
+        <div className="q-surface-interactive p-4 sm:p-5 rounded-xl space-y-2">
+          <span className="block text-[11px] uppercase tracking-[0.08em] font-medium text-slate-400">
+            Active Accounts
+          </span>
+          <p className="text-2xl sm:text-3xl font-display font-semibold text-white tabular-nums">
+            {members.filter((m) => m.isActive).length}{' '}
+            <span className="text-sm text-slate-500 font-normal">/ {members.length}</span>
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-1">
-          <span className="text-xs text-slate-400">Reports Awaiting Review</span>
-          <p className="text-2xl font-display font-semibold text-amber-400 tabular-nums">
+        <div className="q-surface-interactive p-4 sm:p-5 rounded-xl space-y-2">
+          <span className="block text-[11px] uppercase tracking-[0.08em] font-medium text-slate-400">
+            Reports Awaiting Review
+          </span>
+          <p className="text-2xl sm:text-3xl font-display font-semibold text-amber-400 tabular-nums">
             {pendingReports.length}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-1">
-          <span className="text-xs text-slate-400">Ideas in Review Queue</span>
-          <p className="text-2xl font-display font-semibold text-slate-100 tabular-nums">
+        <div className="q-surface-interactive p-4 sm:p-5 rounded-xl space-y-2">
+          <span className="block text-[11px] uppercase tracking-[0.08em] font-medium text-slate-400">
+            Ideas in Review Queue
+          </span>
+          <p className="text-2xl sm:text-3xl font-display font-semibold text-blue-400 tabular-nums">
             {pendingIdeas.length}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-1">
-          <span className="text-xs text-slate-400">Blocked Deliverables</span>
-          <p className="text-2xl font-display font-semibold text-red-400 tabular-nums">
+        <div className="q-surface-interactive p-4 sm:p-5 rounded-xl space-y-2">
+          <span className="block text-[11px] uppercase tracking-[0.08em] font-medium text-slate-400">
+            Blocked Deliverables
+          </span>
+          <p className="text-2xl sm:text-3xl font-display font-semibold text-red-400 tabular-nums">
             {blockedTasks.length}
           </p>
         </div>
       </section>
 
       {/* Five Accounts Credential & Access Directory */}
-      <section className="p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-4">
+      <section className="q-surface p-5 sm:p-6 rounded-2xl space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-white">Predefined Account Controls</h3>
-          <span className="text-xs font-mono-tabular text-slate-400">QNT-001 to QNT-005</span>
+          <span className="text-xs font-mono-tabular text-blue-300/90">QNT-001 to QNT-005</span>
         </div>
 
-        <div className="divide-y divide-slate-800/80">
+        <div className="divide-y divide-slate-800/70">
           {members.map((member) => {
             const isSelf = member.uid === user?.uid;
             return (
@@ -217,7 +234,7 @@ export function AdminControlCentrePage() {
                   <div>
                     <p className="text-sm font-medium text-white">
                       {member.displayName}{' '}
-                      {isSelf && <span className="text-xs text-slate-400 font-normal">(You)</span>}
+                      {isSelf && <span className="text-xs text-blue-300 font-normal">(You)</span>}
                     </p>
                     <p className="text-xs font-mono-tabular text-slate-400">
                       {member.memberId} · @{member.username}
@@ -236,7 +253,7 @@ export function AdminControlCentrePage() {
                       setResetTarget(member);
                       setNewPassword('');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 bg-[#060911] border border-slate-700 rounded-lg hover:border-slate-500 min-h-[36px]"
+                    className="q-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl min-h-[38px]"
                   >
                     <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Reset Password</span>
@@ -245,10 +262,10 @@ export function AdminControlCentrePage() {
                     <button
                       type="button"
                       onClick={() => setStatusTarget(member)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border min-h-[36px] ${
+                      className={`px-3 py-1.5 text-xs font-medium rounded-xl border min-h-[38px] transition-colors ${
                         member.isActive
-                          ? 'border-red-800/70 text-red-300 hover:bg-red-950/40'
-                          : 'border-emerald-800/70 text-emerald-300 hover:bg-emerald-950/40'
+                          ? 'q-btn-danger'
+                          : 'border-emerald-800/70 bg-emerald-950/20 text-emerald-300 hover:bg-emerald-950/45'
                       }`}
                     >
                       {member.isActive ? 'Disable Access' : 'Restore Access'}
@@ -263,7 +280,7 @@ export function AdminControlCentrePage() {
 
       {/* Pending Reports & Ideas Queues */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-4">
+        <div className="q-surface p-5 sm:p-6 rounded-2xl space-y-4">
           <h3 className="text-base font-semibold text-white">Daily Reports Pending Review</h3>
           {pendingReports.length === 0 ? (
             <p className="text-xs text-slate-400 py-4">All submitted daily reports are reviewed.</p>
@@ -274,7 +291,7 @@ export function AdminControlCentrePage() {
                 return (
                   <div
                     key={rpt.id}
-                    className="p-3.5 rounded-lg bg-[#060911] border border-slate-800/80 space-y-2"
+                    className="q-subsurface p-3.5 rounded-xl space-y-2.5"
                   >
                     <div className="flex items-center justify-between text-xs font-mono-tabular text-slate-400">
                       <span className="text-white font-medium">
@@ -292,12 +309,12 @@ export function AdminControlCentrePage() {
                         onChange={(e) =>
                           setReviewDrafts((prev) => ({ ...prev, [rpt.id]: e.target.value }))
                         }
-                        className="flex-1 px-2.5 py-1.5 text-xs bg-[#0B1120] border border-slate-700 rounded text-white"
+                        className="q-input flex-1 px-2.5 py-1.5 text-xs rounded-lg"
                       />
                       <button
                         type="button"
                         onClick={() => void handleQuickReviewReport(rpt.id, rpt.authorUid)}
-                        className="px-3 py-1.5 text-xs font-medium bg-slate-200 text-slate-950 rounded hover:bg-white shrink-0"
+                        className="q-btn-primary px-3 py-1.5 text-xs font-semibold rounded-lg shrink-0"
                       >
                         Approve
                       </button>
@@ -309,7 +326,7 @@ export function AdminControlCentrePage() {
           )}
         </div>
 
-        <div className="p-5 rounded-xl bg-[#0B1120] border border-slate-800/80 space-y-4">
+        <div className="q-surface p-5 sm:p-6 rounded-2xl space-y-4">
           <h3 className="text-base font-semibold text-white">
             Ideas &amp; Active Projects Overview ({projects.filter((p) => p.status === 'active').length} active)
           </h3>
@@ -322,14 +339,14 @@ export function AdminControlCentrePage() {
                 return (
                   <div
                     key={idea.id}
-                    className="p-3.5 rounded-lg bg-[#060911] border border-slate-800/80 space-y-2"
+                    className="q-subsurface p-3.5 rounded-xl space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium text-white truncate">{idea.title}</span>
                       <button
                         type="button"
                         onClick={() => void handleApproveIdea(idea.id)}
-                        className="px-3 py-1 text-xs font-medium bg-emerald-500/20 border border-emerald-700/70 text-emerald-300 rounded hover:bg-emerald-500/30 shrink-0"
+                        className="px-3 py-1 text-xs font-medium bg-emerald-500/15 border border-emerald-700/60 text-emerald-300 rounded-lg hover:bg-emerald-500/30 transition-colors shrink-0"
                       >
                         Approve
                       </button>
@@ -347,7 +364,7 @@ export function AdminControlCentrePage() {
       </section>
 
       {blockedTasks.length > 0 && (
-        <section className="p-5 rounded-xl bg-[#0B1120] border border-red-900/60 space-y-3">
+        <section className="q-surface p-5 sm:p-6 rounded-2xl border-red-900/50 space-y-3">
           <div className="flex items-center gap-2 text-red-300">
             <ShieldAlert className="w-4 h-4" aria-hidden="true" />
             <h3 className="text-base font-semibold">Blocked Tasks Requiring Attention</h3>
@@ -358,7 +375,7 @@ export function AdminControlCentrePage() {
               return (
                 <div
                   key={t.id}
-                  className="p-3.5 rounded-lg bg-[#060911] border border-slate-800 text-xs space-y-1"
+                  className="q-subsurface p-3.5 rounded-xl text-xs space-y-1"
                 >
                   <p className="font-semibold text-white">{t.title}</p>
                   <p className="text-slate-400">
@@ -375,13 +392,13 @@ export function AdminControlCentrePage() {
       {/* Password Reset Modal */}
       {resetTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
+          className="q-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cc-reset-title"
         >
-          <div className="w-full max-w-md bg-[#0B1120] border border-slate-700 rounded-xl p-6 space-y-4">
-            <h3 id="cc-reset-title" className="text-lg font-semibold text-white">
+          <div className="q-modal-panel w-full max-w-md rounded-2xl p-6 space-y-4">
+            <h3 id="cc-reset-title" className="font-display text-lg font-semibold text-white">
               Reset Password for {resetTarget.displayName} ({resetTarget.memberId})
             </h3>
             <p className="text-xs text-slate-400">
@@ -400,7 +417,7 @@ export function AdminControlCentrePage() {
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#060911] border border-slate-700 rounded-lg text-white min-h-[42px]"
+                className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
               />
             </div>
             <div className="flex justify-end gap-3 pt-2">
@@ -408,7 +425,7 @@ export function AdminControlCentrePage() {
                 type="button"
                 disabled={busyAction}
                 onClick={() => setResetTarget(null)}
-                className="px-4 py-2 text-sm text-slate-300 bg-slate-900 border border-slate-700 rounded-lg min-h-[40px]"
+                className="q-btn-secondary px-4 py-2 text-sm rounded-xl min-h-[40px]"
               >
                 Cancel
               </button>
@@ -416,7 +433,7 @@ export function AdminControlCentrePage() {
                 type="button"
                 disabled={busyAction}
                 onClick={() => void handlePasswordResetSubmit()}
-                className="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-950 rounded-lg hover:bg-white min-h-[40px]"
+                className="q-btn-primary px-4 py-2 text-sm font-semibold rounded-xl min-h-[40px]"
               >
                 {busyAction ? 'Updating...' : 'Apply Password Reset'}
               </button>
