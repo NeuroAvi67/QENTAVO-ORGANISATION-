@@ -2,9 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { normalizeSupabaseUrl } from '../../src/lib/supabase';
+import { isValidSupabaseUrl, normalizeSupabaseUrl } from '../../src/lib/supabase';
 import { PREDEFINED_ACCOUNTS, resolveInternalAuthAlias } from '../../src/utils/authAlias';
-import { extractLoginSessionTokens, resolveEdgeLoginErrorMessage } from '../../src/utils/authSession';
+import {
+  diagnoseEdgeLoginError,
+  extractLoginSessionTokens,
+  extractSafeResponseKeys,
+  resolveEdgeLoginErrorMessage,
+} from '../../src/utils/authSession';
 import { formatDisplayDate, isValidIsoDate } from '../../src/utils/date';
 import { buildContributionsCsv, buildSanitizedJsonExport, buildTasksCsv } from '../../src/utils/export';
 import {
@@ -37,9 +42,16 @@ test('normalizeSupabaseUrl strips /rest/v1 suffix cleanly and preserves HTTPS or
     'https://tizdwunijyagnfkydisz.supabase.co'
   );
   assert.equal(
+    normalizeSupabaseUrl('https://tizdwunijyagnfkydisz.supabase.co/functions/v1/'),
+    'https://tizdwunijyagnfkydisz.supabase.co'
+  );
+  assert.equal(
     normalizeSupabaseUrl('https://tizdwunijyagnfkydisz.supabase.co/'),
     'https://tizdwunijyagnfkydisz.supabase.co'
   );
+  assert.equal(isValidSupabaseUrl('https://tizdwunijyagnfkydisz.supabase.co'), true);
+  assert.equal(isValidSupabaseUrl('http://localhost:54321'), true);
+  assert.equal(isValidSupabaseUrl('not-a-valid-url'), false);
 });
 
 test('predefined accounts map usernames deterministically to internal aliases', () => {
@@ -352,20 +364,49 @@ test('extractLoginSessionTokens supports direct and nested session structures an
   assert.equal(extractLoginSessionTokens({ session: { access_token: '', refresh_token: 'x' } }), null);
 });
 
-test('resolveEdgeLoginErrorMessage maps Edge Function failures safely without exposing internals', () => {
-  assert.equal(
-    resolveEdgeLoginErrorMessage({
-      error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' },
-    }),
-    'Unable to reach the authentication service. Please check your connection and try again.'
-  );
+test('diagnoseEdgeLoginError distinguishes CORS, network, URL, 404, 5xx, env, and credential errors safely', () => {
+  const missingEnv = diagnoseEdgeLoginError({
+    error: new Error('Missing configuration'),
+    configStatus: 'missing_env',
+  });
+  assert.equal(missingEnv.category, 'missing_env');
 
-  assert.equal(
-    resolveEdgeLoginErrorMessage({
-      error: { name: 'FunctionsRelayError', message: 'Relay error' },
-    }),
-    'Authentication service is temporarily unavailable. Please try again shortly.'
-  );
+  const invalidUrl = diagnoseEdgeLoginError({
+    error: new TypeError('Failed to parse URL'),
+    configStatus: 'invalid_url',
+  });
+  assert.equal(invalidUrl.category, 'invalid_url');
+
+  const corsViaProbe = diagnoseEdgeLoginError({
+    error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' },
+    origin: 'https://ais-dev-example.asia-northeast1.run.app',
+    corsProbeReachable: true,
+    navigatorOnline: true,
+  });
+  assert.equal(corsViaProbe.category, 'cors_failure');
+  assert.match(corsViaProbe.userMessage, /CORS/i);
+  assert.match(corsViaProbe.userMessage, /ais-dev-example/);
+
+  const networkOffline = diagnoseEdgeLoginError({
+    error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' },
+    corsProbeReachable: false,
+    navigatorOnline: false,
+  });
+  assert.equal(networkOffline.category, 'network_failure');
+  assert.match(networkOffline.userMessage, /Network failure/i);
+
+  const notFound = diagnoseEdgeLoginError({
+    error: new Error('Edge Function returned a non-2xx status code'),
+    status: 404,
+    responsePayload: { error: 'Function not found' },
+  });
+  assert.equal(notFound.category, 'function_not_found');
+  assert.match(notFound.userMessage, /404/);
+
+  const relayErr = diagnoseEdgeLoginError({
+    error: { name: 'FunctionsRelayError', message: 'Relay error' },
+  });
+  assert.equal(relayErr.category, 'execution_error');
 
   assert.equal(
     resolveEdgeLoginErrorMessage({
@@ -376,14 +417,13 @@ test('resolveEdgeLoginErrorMessage maps Edge Function failures safely without ex
     'Invalid username or password.'
   );
 
-  assert.equal(
-    resolveEdgeLoginErrorMessage({
-      error: new Error('Edge Function returned a non-2xx status code'),
-      status: 403,
-      responsePayload: { error: 'Request not allowed.' },
-    }),
-    'Authentication request was declined by server origin policy.'
-  );
+  const cors403 = diagnoseEdgeLoginError({
+    error: new Error('Edge Function returned a non-2xx status code'),
+    status: 403,
+    origin: 'http://localhost:3000',
+    responsePayload: { error: 'Request not allowed.' },
+  });
+  assert.equal(cors403.category, 'cors_failure');
 
   assert.equal(
     resolveEdgeLoginErrorMessage({
@@ -394,13 +434,17 @@ test('resolveEdgeLoginErrorMessage maps Edge Function failures safely without ex
     'Account access is disabled. Contact your QENTAVO coordinator.'
   );
 
-  assert.equal(
-    resolveEdgeLoginErrorMessage({
-      error: new Error('Internal failure'),
-      status: 500,
-      responsePayload: { error: 'Database timeout' },
-    }),
-    'Authentication service is temporarily unavailable. Please try again shortly.'
+  const server500 = diagnoseEdgeLoginError({
+    error: new Error('Internal failure'),
+    status: 500,
+    responsePayload: { error: 'Database timeout' },
+  });
+  assert.equal(server500.category, 'execution_error');
+  assert.match(server500.userMessage, /HTTP 500/);
+
+  assert.deepEqual(
+    extractSafeResponseKeys({ ok: true, session: { user_id: '123' } }),
+    ['ok', 'session', 'session.user_id']
   );
 });
 

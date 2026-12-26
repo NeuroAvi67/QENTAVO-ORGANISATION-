@@ -1,7 +1,19 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  SUPABASE_ANON_KEY,
+  SUPABASE_URL,
+  isSupabaseConfigured,
+  supabase,
+  supabaseConfigStatus,
+} from '../lib/supabase';
 import { qentavoApi, type ProvisioningStatusResponse } from '../services/api';
-import { extractLoginSessionTokens, resolveEdgeLoginErrorMessage } from '../utils/authSession';
+import {
+  diagnoseEdgeLoginError,
+  extractLoginSessionTokens,
+  extractSafeResponseKeys,
+  logSafeAuthDiagnostic,
+  probeSupabaseReachability,
+} from '../utils/authSession';
 import type { MemberProfile } from '../types/qentavo';
 
 interface AuthContextValue {
@@ -91,8 +103,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {
-    if (!supabase) {
-      throw new Error('Supabase connection is not configured.');
+    const origin = typeof window !== 'undefined' ? window.location.origin : undefined;
+    const endpoint = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/qentavo-login-` : undefined;
+
+    if (supabaseConfigStatus !== 'ok' || !supabase) {
+      const diag = diagnoseEdgeLoginError({
+        error: new Error(
+          supabaseConfigStatus === 'invalid_url'
+            ? 'Invalid VITE_SUPABASE_URL'
+            : 'Missing Supabase env configuration'
+        ),
+        configStatus: supabaseConfigStatus,
+        endpoint,
+        origin,
+      });
+      logSafeAuthDiagnostic(diag);
+      throw new Error(diag.userMessage);
+    }
+
+    try {
+      new URL(endpoint || '');
+    } catch (urlErr) {
+      const diag = diagnoseEdgeLoginError({
+        error: urlErr,
+        configStatus: 'invalid_url',
+        endpoint,
+        origin,
+      });
+      logSafeAuthDiagnostic(diag);
+      throw new Error(diag.userMessage);
     }
 
     const trimmedUsername = username.trim();
@@ -100,50 +139,105 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Enter both your username and password.');
     }
 
-    let invokeResult: { data: unknown; error: unknown };
+    let invokeResult: { data: unknown; error: unknown; response?: Response };
     try {
       invokeResult = await supabase.functions.invoke('qentavo-login-', {
+        method: 'POST',
         body: { username: trimmedUsername, password },
       });
     } catch (networkErr) {
-      throw new Error(
-        resolveEdgeLoginErrorMessage({
-          error: networkErr,
-        })
-      );
+      const navigatorOnline =
+        typeof navigator !== 'undefined' ? navigator.onLine : undefined;
+      const corsProbeReachable =
+        navigatorOnline === false
+          ? false
+          : await probeSupabaseReachability(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const diag = diagnoseEdgeLoginError({
+        error: networkErr,
+        endpoint,
+        origin,
+        corsProbeReachable,
+        navigatorOnline,
+      });
+      logSafeAuthDiagnostic(diag);
+      throw new Error(diag.userMessage);
     }
 
-    const { data, error } = invokeResult;
+    const { data, error, response: invokeResponse } = invokeResult;
 
     if (error) {
       let status: number | undefined;
       let responsePayload: unknown = null;
 
-      if (typeof error === 'object' && error !== null && 'context' in error) {
-        const ctx = (error as { context?: unknown }).context;
-        if (ctx && typeof ctx === 'object' && 'status' in ctx && typeof (ctx as Response).json === 'function') {
-          const resp = ctx as Response;
-          status = resp.status;
+      const errorContext =
+        typeof error === 'object' && error !== null && 'context' in error
+          ? (error as { context?: unknown }).context
+          : undefined;
+      const candidateResp =
+        errorContext &&
+        typeof errorContext === 'object' &&
+        'status' in errorContext &&
+        typeof (errorContext as Response).json === 'function'
+          ? (errorContext as Response)
+          : invokeResponse;
+
+      if (candidateResp) {
+        status = candidateResp.status;
+        try {
+          responsePayload = await candidateResp.clone().json();
+        } catch {
           try {
-            responsePayload = await resp.clone().json();
+            const textBody = await candidateResp.clone().text();
+            responsePayload = textBody ? { message: textBody } : null;
           } catch {
             responsePayload = null;
           }
         }
       }
 
-      throw new Error(
-        resolveEdgeLoginErrorMessage({
-          error,
-          status,
-          responsePayload,
-        })
-      );
+      const errorName =
+        typeof error === 'object' && error !== null && 'name' in error
+          ? String((error as { name: unknown }).name)
+          : '';
+      const navigatorOnline =
+        typeof navigator !== 'undefined' ? navigator.onLine : undefined;
+
+      let corsProbeReachable: boolean | null = null;
+      if (errorName === 'FunctionsFetchError') {
+        corsProbeReachable =
+          navigatorOnline === false
+            ? false
+            : await probeSupabaseReachability(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+
+      const diag = diagnoseEdgeLoginError({
+        error,
+        status,
+        responsePayload,
+        endpoint,
+        origin,
+        corsProbeReachable,
+        navigatorOnline,
+      });
+      logSafeAuthDiagnostic(diag);
+      throw new Error(diag.userMessage);
     }
 
     const tokens = extractLoginSessionTokens(data);
     if (!tokens) {
-      throw new Error('Unexpected authentication response: missing session tokens.');
+      const responseKeys = extractSafeResponseKeys(data);
+      const diag = {
+        category: 'invalid_response' as const,
+        userMessage:
+          'Authentication returned an invalid response structure (missing session tokens).',
+        functionName: 'qentavo-login-' as const,
+        endpoint,
+        origin,
+        responseKeys,
+        detail: `Expected access_token and refresh_token; received keys [${responseKeys.join(', ')}].`,
+      };
+      logSafeAuthDiagnostic(diag);
+      throw new Error(diag.userMessage);
     }
 
     const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
@@ -153,24 +247,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (sessionError || !sessionData.user?.id) {
       await supabase.auth.signOut().catch(() => {});
+      logSafeAuthDiagnostic({
+        category: 'session_error',
+        userMessage: 'Unable to establish an authenticated session. Please try again.',
+        functionName: 'qentavo-login-',
+        endpoint,
+        origin,
+        detail: sessionError?.message || 'Missing authenticated user after setSession().',
+      });
       throw new Error('Unable to establish an authenticated session. Please try again.');
     }
 
     let profile: MemberProfile | null = null;
     try {
       profile = await qentavoApi.fetchProfileById(sessionData.user.id);
-    } catch {
+    } catch (profileErr) {
       await supabase.auth.signOut().catch(() => {});
+      logSafeAuthDiagnostic({
+        category: 'profile_not_found',
+        userMessage: 'Unable to load your account profile. Please try again.',
+        functionName: 'qentavo-login-',
+        endpoint,
+        origin,
+        detail: profileErr instanceof Error ? profileErr.message : 'Profile query failed.',
+      });
       throw new Error('Unable to load your account profile. Please try again.');
     }
 
     if (!profile) {
       await supabase.auth.signOut().catch(() => {});
+      logSafeAuthDiagnostic({
+        category: 'profile_not_found',
+        userMessage: 'Account profile was not found. Contact your QENTAVO coordinator.',
+        functionName: 'qentavo-login-',
+        endpoint,
+        origin,
+        detail: 'No matching profile row found for authenticated user.',
+      });
       throw new Error('Account profile was not found. Contact your QENTAVO coordinator.');
     }
 
     if (!profile.isActive) {
       await supabase.auth.signOut().catch(() => {});
+      logSafeAuthDiagnostic({
+        category: 'account_disabled',
+        userMessage: 'Account access is disabled. Contact your QENTAVO coordinator.',
+        functionName: 'qentavo-login-',
+        endpoint,
+        origin,
+        detail: 'Member profile is marked inactive.',
+      });
       throw new Error('Account access is disabled. Contact your QENTAVO coordinator.');
     }
 
