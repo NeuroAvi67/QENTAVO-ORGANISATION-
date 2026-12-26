@@ -1,0 +1,321 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { normalizeSupabaseUrl } from '../../src/lib/supabase';
+import { PREDEFINED_ACCOUNTS, resolveInternalAuthAlias } from '../../src/utils/authAlias';
+import { formatDisplayDate, isValidIsoDate } from '../../src/utils/date';
+import { buildContributionsCsv, buildSanitizedJsonExport, buildTasksCsv } from '../../src/utils/export';
+import {
+  computeMemberContributions,
+  computeProjectProgress,
+  generateWeeklyOrganisationReport,
+} from '../../src/utils/metrics';
+import {
+  validateDailyReportInput,
+  validatePasswordStrength,
+  validateProjectInput,
+  validateTaskInput,
+} from '../../src/utils/validation';
+import type {
+  DailyReportRecord,
+  IdeaRecord,
+  MemberProfile,
+  ProjectRecord,
+  TaskRecord,
+  WorkspaceSnapshot,
+} from '../../src/types/qentavo';
+
+test('normalizeSupabaseUrl strips /rest/v1 suffix cleanly and preserves HTTPS origin', () => {
+  assert.equal(
+    normalizeSupabaseUrl('https://tizdwunijyagnfkydisz.supabase.co/rest/v1/'),
+    'https://tizdwunijyagnfkydisz.supabase.co'
+  );
+  assert.equal(
+    normalizeSupabaseUrl('https://tizdwunijyagnfkydisz.supabase.co/rest/v1'),
+    'https://tizdwunijyagnfkydisz.supabase.co'
+  );
+  assert.equal(
+    normalizeSupabaseUrl('https://tizdwunijyagnfkydisz.supabase.co/'),
+    'https://tizdwunijyagnfkydisz.supabase.co'
+  );
+});
+
+test('predefined accounts map usernames deterministically to internal aliases', () => {
+  assert.equal(PREDEFINED_ACCOUNTS.length, 5);
+  assert.deepEqual(resolveInternalAuthAlias('  ATHARV '), {
+    matched: true,
+    alias: 'atharv@qentavo.invalid',
+  });
+  assert.deepEqual(resolveInternalAuthAlias('unknown_user'), {
+    matched: false,
+    alias: 'unauthorised.unknownuser@qentavo.invalid',
+  });
+});
+
+test('password strength enforces 12-char minimum and rejects CHANGE_ME_ placeholders', () => {
+  assert.ok(validatePasswordStrength('short123') !== null);
+  assert.ok(validatePasswordStrength('ElevenChar1') !== null);
+  assert.ok(validatePasswordStrength('CHANGE_ME_ATHARV') !== null);
+  assert.equal(validatePasswordStrength('QentavoSecure#2026'), null);
+});
+
+test('validation rejects invalid task progress, dates, and non-member assignees', () => {
+  const validUids = ['qnt-001', 'qnt-002', 'qnt-003', 'qnt-004', 'qnt-005'];
+  const bad = validateTaskInput(
+    {
+      title: 'A',
+      assignedTo: 'hacker-999',
+      priority: 'high',
+      status: 'in_progress',
+      progress: 140,
+      deadline: '2026-02-31',
+    },
+    validUids
+  );
+  assert.equal(bad.valid, false);
+  assert.ok(bad.errors.length >= 3);
+
+  const ok = validateTaskInput(
+    {
+      title: 'Deploy Supabase RLS',
+      assignedTo: 'qnt-002',
+      priority: 'high',
+      status: 'in_progress',
+      progress: 45,
+      deadline: '2026-12-30',
+    },
+    validUids
+  );
+  assert.equal(ok.valid, true);
+});
+
+test('project and daily report validation enforce calendar integrity', () => {
+  assert.equal(isValidIsoDate('2026-12-21'), true);
+  assert.equal(isValidIsoDate('2026-02-30'), false);
+  assert.equal(formatDisplayDate('2026-12-21', 'DD/MM/YYYY'), '21/12/2026');
+
+  const badProject = validateProjectInput(
+    {
+      name: 'Core Launch',
+      memberUids: ['qnt-001'],
+      status: 'active',
+      startDate: '2026-12-25',
+      deadline: '2026-12-20',
+    },
+    ['qnt-001']
+  );
+  assert.equal(badProject.valid, false);
+
+  const badReport = validateDailyReportInput({
+    date: '2026-12-21',
+    completedWork: 'ok',
+    effortHours: 30,
+  });
+  assert.equal(badReport.valid, false);
+});
+
+test('metrics and weekly report identify missing report submissions instead of assuming zero', () => {
+  const members: MemberProfile[] = [
+    {
+      uid: 'qnt-001',
+      memberId: 'QNT-001',
+      username: 'Atharv',
+      displayName: 'Atharv',
+      role: 'admin',
+      status: 'active',
+      responsibilities: ['Governance'],
+      isActive: true,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    },
+    {
+      uid: 'qnt-002',
+      memberId: 'QNT-002',
+      username: 'Salom',
+      displayName: 'Salom',
+      role: 'member',
+      status: 'active',
+      responsibilities: ['Delivery'],
+      isActive: true,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    },
+  ];
+
+  const projects: ProjectRecord[] = [
+    {
+      id: 'prj_1',
+      name: 'Command Centre',
+      description: 'Core build',
+      ownerUid: 'qnt-001',
+      memberUids: ['qnt-001', 'qnt-002'],
+      status: 'active',
+      progress: 75,
+      startDate: '2026-12-15',
+      deadline: '2026-12-30',
+      milestones: [
+        { id: 'm1', title: 'Schema', dueDate: '2026-12-18', completed: true },
+        { id: 'm2', title: 'Launch', dueDate: '2026-12-29', completed: false },
+      ],
+      notes: '',
+      createdAt: '2026-12-15T00:00:00Z',
+      updatedAt: '2026-12-15T00:00:00Z',
+    },
+  ];
+
+  const tasks: TaskRecord[] = [
+    {
+      id: 'tsk_1',
+      title: 'Auth Endpoint',
+      description: '',
+      assignedTo: 'qnt-002',
+      createdBy: 'qnt-001',
+      priority: 'high',
+      status: 'completed',
+      progress: 100,
+      projectId: 'prj_1',
+      deadline: '2026-12-21',
+      completionDate: '2026-12-21T10:00:00Z',
+      isArchived: false,
+      createdAt: '2026-12-18T00:00:00Z',
+      updatedAt: '2026-12-21T10:00:00Z',
+    },
+  ];
+
+  const reports: DailyReportRecord[] = [
+    {
+      id: 'rpt_1',
+      memberId: 'QNT-002',
+      authorUid: 'qnt-002',
+      date: '2026-12-21',
+      completedWork: 'Completed auth endpoint',
+      effortHours: 6,
+      challenges: '',
+      ongoingWork: '',
+      nextObjectives: 'Write RLS tests',
+      ideas: '',
+      reviewStatus: 'submitted',
+      createdAt: '2026-12-21T11:00:00Z',
+    },
+  ];
+
+  const ideas: IdeaRecord[] = [];
+  assert.equal(computeProjectProgress(projects[0], tasks), 75);
+
+  const contributions = computeMemberContributions(members, tasks, reports, projects, ideas);
+  assert.equal(contributions[1].tasksCompleted, 1);
+  assert.equal(contributions[1].totalHoursLogged, 6);
+
+  const weekly = generateWeeklyOrganisationReport('2026-12-21', members, tasks, reports, projects, ideas);
+  assert.equal(weekly.totalTasksCompletedThisWeek, 1);
+  assert.equal(weekly.missingReportMembers.length, 1);
+  assert.equal(weekly.missingReportMembers[0].uid, 'qnt-001');
+});
+
+test('CSV and JSON exports omit secrets and omit visible role labels', () => {
+  const snapshot: WorkspaceSnapshot = {
+    members: [
+      {
+        uid: 'qnt-001',
+        memberId: 'QNT-001',
+        username: 'Atharv',
+        displayName: 'Atharv',
+        role: 'admin',
+        status: 'active',
+        responsibilities: ['Lead'],
+        isActive: true,
+        createdAt: '2026-12-01T00:00:00Z',
+        updatedAt: '2026-12-01T00:00:00Z',
+      },
+    ],
+    tasks: [
+      {
+        id: 'tsk_1',
+        title: 'Task, with comma',
+        description: '',
+        assignedTo: 'qnt-001',
+        createdBy: 'qnt-001',
+        priority: 'medium',
+        status: 'not_started',
+        progress: 0,
+        projectId: '',
+        deadline: '2026-12-28',
+        isArchived: false,
+        createdAt: '2026-12-21T00:00:00Z',
+        updatedAt: '2026-12-21T00:00:00Z',
+      },
+    ],
+    dailyReports: [],
+    projects: [],
+    announcements: [],
+    ideas: [],
+    activityLogs: [],
+    notifications: [],
+    settings: {
+      orgName: 'QENTAVO',
+      orgDescription: 'Command Centre',
+      logoUrl: './logo.svg',
+      timezone: 'Asia/Kolkata',
+      dateFormat: 'DD/MM/YYYY',
+      notificationsEnabled: true,
+      dailyReportReminderHour: 19,
+      updatedAt: '2026-12-21T00:00:00Z',
+    },
+  };
+
+  const taskCsv = buildTasksCsv(snapshot.tasks, snapshot.members, 'DD/MM/YYYY');
+  assert.ok(taskCsv.includes('"Task, with comma"'));
+  assert.ok(taskCsv.includes('28/12/2026'));
+
+  const summaries = computeMemberContributions(snapshot.members, snapshot.tasks, [], [], []);
+  const contribCsv = buildContributionsCsv(summaries);
+  assert.equal(contribCsv.includes('Role'), false);
+  assert.equal(contribCsv.includes('Main Administrator'), false);
+
+  const bundle = buildSanitizedJsonExport(snapshot);
+  assert.equal(bundle.counts.profiles, 1);
+  assert.equal(bundle.counts.tasks, 1);
+  assert.equal(bundle.json.includes('passwordHash'), false);
+  assert.equal(bundle.json.includes('Main Administrator'), false);
+  assert.equal(bundle.json.includes('"role"'), false);
+});
+
+test('Supabase SQL migrations enforce RLS, privilege escalation triggers, and all core tables', () => {
+  const schemaSql = fs
+    .readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/202612220001_qentavo_schema.sql'),
+      'utf8'
+    )
+    .toLowerCase();
+  const rlsSql = fs
+    .readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/202612220002_qentavo_rls_and_realtime.sql'),
+      'utf8'
+    )
+    .toLowerCase();
+
+  for (const table of [
+    'public.profiles',
+    'public.projects',
+    'public.tasks',
+    'public.daily_reports',
+    'public.announcements',
+    'public.ideas',
+    'public.activity_logs',
+    'public.notifications',
+    'public.org_settings',
+    'public.ai_rate_limits',
+  ]) {
+    assert.ok(schemaSql.includes(`create table if not exists ${table}`), `Missing table ${table}`);
+    assert.ok(rlsSql.includes(`alter table ${table} enable row level security`), `Missing RLS on ${table}`);
+  }
+
+  assert.ok(rlsSql.includes('qentavo_guard_profile_update'));
+  assert.ok(rlsSql.includes('qentavo_guard_task_update'));
+  assert.ok(rlsSql.includes('qentavo_guard_report_mutation'));
+  assert.ok(rlsSql.includes('qentavo_guard_idea_mutation'));
+  assert.equal(rlsSql.includes('create policy activity_logs_update'), false);
+  assert.equal(rlsSql.includes('create policy activity_logs_delete'), false);
+  assert.ok(rlsSql.includes('alter publication supabase_realtime add table'));
+});

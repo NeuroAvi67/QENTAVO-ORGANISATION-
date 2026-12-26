@@ -1,0 +1,6 @@
+{
+  "name": "QENTAVO — Organisation Command Centre",
+  "description": "Central digital workspace and operational command centre for QENTAVO's five-member organisation with role-based access, real-time sync, daily work reports, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

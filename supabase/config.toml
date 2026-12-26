@@ -1,0 +1,10 @@
+project_id = "tizdwunijyagnfkydisz"
+
+[functions.qentavo-provision]
+verify_jwt = false
+
+[functions.qentavo-admin-ops]
+verify_jwt = false
+
+[functions.gemini-assistant]
+verify_jwt = false
