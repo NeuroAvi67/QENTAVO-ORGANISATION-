@@ -27,9 +27,8 @@ export function isValidSupabaseUrl(url: string): boolean {
 
 export type SupabaseConfigStatus = 'ok' | 'missing_env' | 'invalid_url';
 
-const metaEnv = (import.meta as { env?: Record<string, string | undefined> }).env;
-const rawUrl = metaEnv?.VITE_SUPABASE_URL;
-const rawAnonKey = metaEnv?.VITE_SUPABASE_ANON_KEY;
+const rawUrl = import.meta.env?.VITE_SUPABASE_URL;
+const rawAnonKey = import.meta.env?.VITE_SUPABASE_ANON_KEY;
 
 export const SUPABASE_URL = normalizeSupabaseUrl(rawUrl);
 export const SUPABASE_ANON_KEY = (rawAnonKey || '').trim();
