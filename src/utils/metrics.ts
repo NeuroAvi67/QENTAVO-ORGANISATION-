@@ -79,24 +79,43 @@ export function computeMemberContributions(
   });
 }
 
+export interface DailyActivityPoint {
+  date: string;
+  label: string;
+  reportsSubmitted: number;
+  tasksCompleted: number;
+  reportingMembersCount: number;
+  totalEffortHours: number;
+}
+
 export function computeDailyActivitySeries(
   anchorIso: string,
   days: number,
   tasks: TaskRecord[],
   reports: DailyReportRecord[]
-): { date: string; label: string; reportsSubmitted: number; tasksCompleted: number }[] {
+): DailyActivityPoint[] {
   const { dates } = getRollingWindowDates(anchorIso, days);
   return dates.map((iso) => {
     const [, m, d] = iso.split('-');
-    const reportsSubmitted = reports.filter((r) => r.date === iso).length;
+    const dayReports = reports.filter((r) => String(r.date).slice(0, 10) === iso);
+    const reportsSubmitted = dayReports.length;
+    const reportingMembersCount = new Set(dayReports.map((r) => r.authorUid)).size;
+    const totalEffortHours = Number(
+      dayReports.reduce((sum, r) => sum + (Number(r.effortHours) || 0), 0).toFixed(1)
+    );
     const tasksCompleted = tasks.filter(
-      (t) => !t.isArchived && t.status === 'completed' && (t.completionDate?.slice(0, 10) || t.updatedAt.slice(0, 10)) === iso
+      (t) =>
+        !t.isArchived &&
+        t.status === 'completed' &&
+        (t.completionDate?.slice(0, 10) || t.updatedAt.slice(0, 10)) === iso
     ).length;
     return {
       date: iso,
       label: `${d}/${m}`,
       reportsSubmitted,
       tasksCompleted,
+      reportingMembersCount,
+      totalEffortHours,
     };
   });
 }

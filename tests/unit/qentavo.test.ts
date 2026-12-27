@@ -13,6 +13,7 @@ import {
 import { formatDisplayDate, isValidIsoDate } from '../../src/utils/date';
 import { buildContributionsCsv, buildSanitizedJsonExport, buildTasksCsv } from '../../src/utils/export';
 import {
+  computeDailyActivitySeries,
   computeMemberContributions,
   computeProjectProgress,
   generateWeeklyOrganisationReport,
@@ -331,6 +332,71 @@ test('Supabase SQL migrations enforce RLS, privilege escalation triggers, and al
   assert.equal(rlsSql.includes('create policy activity_logs_update'), false);
   assert.equal(rlsSql.includes('create policy activity_logs_delete'), false);
   assert.ok(rlsSql.includes('alter publication supabase_realtime add table'));
+
+  const sharedReportsSql = fs
+    .readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/202612260003_shared_daily_reports_rls.sql'),
+      'utf8'
+    )
+    .toLowerCase();
+  assert.ok(sharedReportsSql.includes('create policy daily_reports_select'));
+  assert.ok(sharedReportsSql.includes('using (public.qentavo_is_active_member())'));
+  assert.equal(sharedReportsSql.includes('user_id = auth.uid()'), false);
+});
+
+test('computeDailyActivitySeries combines daily reports and effort hours across all members', () => {
+  const reports: DailyReportRecord[] = [
+    {
+      id: 'rpt_1',
+      memberId: 'QNT-001',
+      authorUid: 'qnt-001',
+      date: '2026-12-26',
+      completedWork: 'Reviewed sprint plan',
+      effortHours: 4.5,
+      challenges: '',
+      ongoingWork: '',
+      nextObjectives: '',
+      ideas: '',
+      reviewStatus: 'submitted',
+      createdAt: '2026-12-26T10:00:00Z',
+    },
+    {
+      id: 'rpt_2',
+      memberId: 'QNT-002',
+      authorUid: 'qnt-002',
+      date: '2026-12-26T00:00:00Z',
+      completedWork: 'Shipped report module',
+      effortHours: 6,
+      challenges: '',
+      ongoingWork: '',
+      nextObjectives: '',
+      ideas: '',
+      reviewStatus: 'submitted',
+      createdAt: '2026-12-26T11:00:00Z',
+    },
+    {
+      id: 'rpt_3',
+      memberId: 'QNT-003',
+      authorUid: 'qnt-003',
+      date: '2026-12-26',
+      completedWork: 'Updated UI polish',
+      effortHours: 3.5,
+      challenges: '',
+      ongoingWork: '',
+      nextObjectives: '',
+      ideas: '',
+      reviewStatus: 'reviewed',
+      createdAt: '2026-12-26T12:00:00Z',
+    },
+  ];
+
+  const series = computeDailyActivitySeries('2026-12-26', 7, [], reports);
+  assert.equal(series.length, 7);
+  const todayPoint = series[series.length - 1];
+  assert.equal(todayPoint.date, '2026-12-26');
+  assert.equal(todayPoint.reportsSubmitted, 3);
+  assert.equal(todayPoint.reportingMembersCount, 3);
+  assert.equal(todayPoint.totalEffortHours, 14);
 });
 
 test('extractLoginSessionTokens supports direct and nested session structures and rejects incomplete responses', () => {

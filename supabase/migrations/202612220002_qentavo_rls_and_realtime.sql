@@ -338,14 +338,11 @@ CREATE POLICY tasks_delete ON public.tasks
   FOR DELETE TO authenticated
   USING (public.qentavo_is_admin());
 
--- DAILY REPORTS (Private to author and administrator)
+-- DAILY REPORTS (Visible to all active QENTAVO members; mutations remain scoped to author/admin)
 DROP POLICY IF EXISTS daily_reports_select ON public.daily_reports;
 CREATE POLICY daily_reports_select ON public.daily_reports
   FOR SELECT TO authenticated
-  USING (
-    public.qentavo_is_admin()
-    OR (public.qentavo_is_active_member() AND user_id = auth.uid())
-  );
+  USING (public.qentavo_is_active_member());
 
 DROP POLICY IF EXISTS daily_reports_insert ON public.daily_reports;
 CREATE POLICY daily_reports_insert ON public.daily_reports

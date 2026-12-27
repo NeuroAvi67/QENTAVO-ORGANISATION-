@@ -51,6 +51,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
+  const hasSnapshotRef = useRef(false);
+  const lastSyncMsRef = useRef(0);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -66,13 +68,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!user) {
+      hasSnapshotRef.current = false;
       setSnapshot(null);
       return;
     }
-    setLoading((prev) => (snapshot ? prev : true));
+    if (!hasSnapshotRef.current) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await qentavoApi.getWorkspace();
+      hasSnapshotRef.current = true;
+      lastSyncMsRef.current = Date.now();
       setSnapshot(data);
       setLastSyncedAt(new Date().toISOString());
     } catch (err) {
@@ -81,7 +88,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [user, snapshot]);
+  }, [user]);
 
   const scheduleRealtimeRefresh = useCallback(() => {
     if (debounceTimerRef.current !== null) {
@@ -104,11 +111,21 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setIsOffline(true);
       setRealtimeStatus('offline');
     };
+    const handleResumeSync = () => {
+      if (document.visibilityState === 'hidden' || !navigator.onLine) return;
+      if (Date.now() - lastSyncMsRef.current >= 5000) {
+        void refresh();
+      }
+    };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('focus', handleResumeSync);
+    document.addEventListener('visibilitychange', handleResumeSync);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('focus', handleResumeSync);
+      document.removeEventListener('visibilitychange', handleResumeSync);
     };
   }, [refresh]);
 
@@ -116,6 +133,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     if (!authReady) return;
 
     if (!user || !supabase) {
+      hasSnapshotRef.current = false;
       setSnapshot(null);
       if (channelRef.current && supabase) {
         void supabase.removeChannel(channelRef.current);
@@ -156,7 +174,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
     channelRef.current = channel;
 
+    const pollInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void refresh();
+      }
+    }, 30000);
+
     return () => {
+      window.clearInterval(pollInterval);
       if (debounceTimerRef.current !== null) {
         window.clearTimeout(debounceTimerRef.current);
         debounceTimerRef.current = null;
@@ -166,7 +191,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         channelRef.current = null;
       }
     };
-  }, [authReady, user?.uid]);
+  }, [authReady, user?.uid, refresh, scheduleRealtimeRefresh]);
 
   return (
     <WorkspaceContext.Provider

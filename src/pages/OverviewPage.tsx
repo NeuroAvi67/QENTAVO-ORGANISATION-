@@ -4,6 +4,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -46,6 +47,15 @@ export function OverviewPage() {
   const weeklySeries = useMemo(
     () => computeDailyActivitySeries(todayIso, 7, activeTasks, reports),
     [todayIso, activeTasks, reports]
+  );
+
+  const weeklyCombinedReports = useMemo(
+    () => weeklySeries.reduce((sum, day) => sum + day.reportsSubmitted, 0),
+    [weeklySeries]
+  );
+  const weeklyCombinedHours = useMemo(
+    () => Number(weeklySeries.reduce((sum, day) => sum + day.totalEffortHours, 0).toFixed(1)),
+    [weeklySeries]
   );
 
   const memberSummaries = useMemo(
@@ -153,19 +163,29 @@ export function OverviewPage() {
       {/* Weekly Progress Chart + Announcements */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div className="lg:col-span-7 q-surface p-5 sm:p-6 rounded-2xl flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-white">7-Day Execution Cadence</h3>
               <p className="text-xs text-slate-400">
-                Completed tasks and submitted daily reports across the last 7 days
+                Combined daily reports across all {members.length || 5} members and completed tasks (last 7 days)
               </p>
             </div>
-            <Link
-              to="/analytics"
-              className="text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors whitespace-nowrap"
-            >
-              Full Analytics
-            </Link>
+            <div className="flex flex-wrap items-center gap-4 shrink-0">
+              <div className="text-right">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-500">
+                  7d Combined Reports
+                </span>
+                <span className="text-sm font-mono-tabular font-semibold text-blue-300">
+                  {weeklyCombinedReports} ({weeklyCombinedHours} hrs)
+                </span>
+              </div>
+              <Link
+                to="/analytics"
+                className="text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors whitespace-nowrap"
+              >
+                Full Analytics
+              </Link>
+            </div>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -184,15 +204,30 @@ export function OverviewPage() {
                 <XAxis dataKey="label" stroke="#64748B" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis allowDecimals={false} stroke="#64748B" fontSize={12} tickLine={false} axisLine={false} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#070C18',
-                    borderColor: 'rgba(148, 163, 184, 0.24)',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                    color: '#F8FAFC',
-                    boxShadow: '0 14px 30px -10px rgba(0,0,0,0.8)',
+                  content={({ active, payload }) => {
+                    if (!active || !payload || payload.length === 0) return null;
+                    const point = payload[0].payload as (typeof weeklySeries)[number];
+                    return (
+                      <div className="rounded-xl bg-[#070C18] border border-slate-700/60 px-3.5 py-2.5 text-xs shadow-xl space-y-1">
+                        <p className="font-mono-tabular font-semibold text-white">
+                          {formatDisplayDate(point.date, dateFormat)}
+                        </p>
+                        <p className="text-blue-300 font-mono-tabular">
+                          Combined Reports: {point.reportsSubmitted} ({point.reportingMembersCount}/{activeMembersCount || members.length} members)
+                        </p>
+                        {point.totalEffortHours > 0 && (
+                          <p className="text-slate-300 font-mono-tabular">
+                            Combined Effort: {point.totalEffortHours} hrs
+                          </p>
+                        )}
+                        <p className="text-emerald-400 font-mono-tabular">
+                          Tasks Completed: {point.tasksCompleted}
+                        </p>
+                      </div>
+                    );
                   }}
                 />
+                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
                 <Area
                   type="monotone"
                   dataKey="tasksCompleted"
@@ -204,7 +239,7 @@ export function OverviewPage() {
                 <Area
                   type="monotone"
                   dataKey="reportsSubmitted"
-                  name="Reports Submitted"
+                  name="Combined Reports (All Members)"
                   stroke="#3B82F6"
                   strokeWidth={2}
                   fill="url(#gradReports)"

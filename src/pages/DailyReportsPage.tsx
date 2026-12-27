@@ -108,8 +108,8 @@ export function DailyReportsPage() {
         </p>
       </div>
 
-      {/* Admin Today's Submission Status */}
-      {isAdmin && (
+      {/* Today's Submission Status across all members */}
+      {members.length > 0 && (
         <section className="q-surface p-4 sm:p-5 rounded-2xl space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-white">
@@ -323,28 +323,26 @@ export function DailyReportsPage() {
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="text-base font-semibold text-white">
-            {isAdmin ? 'Organisational Report History' : 'My Report History'}
+            Organisational Report History
           </h3>
-          {isAdmin && (
-            <div>
-              <label htmlFor="rpt-filter-member" className="sr-only">
-                Filter reports by member
-              </label>
-              <select
-                id="rpt-filter-member"
-                value={filterMember}
-                onChange={(e) => setFilterMember(e.target.value)}
-                className="q-input px-3 py-2 text-xs rounded-xl min-h-[38px]"
-              >
-                <option value="all">All Members</option>
-                {members.map((m) => (
-                  <option key={m.uid} value={m.uid}>
-                    {m.displayName} ({m.memberId})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div>
+            <label htmlFor="rpt-filter-member" className="sr-only">
+              Filter reports by member
+            </label>
+            <select
+              id="rpt-filter-member"
+              value={filterMember}
+              onChange={(e) => setFilterMember(e.target.value)}
+              className="q-input px-3 py-2 text-xs rounded-xl min-h-[38px]"
+            >
+              <option value="all">All Members</option>
+              {members.map((m) => (
+                <option key={m.uid} value={m.uid}>
+                  {m.displayName} ({m.memberId})
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {filteredReports.length === 0 ? (

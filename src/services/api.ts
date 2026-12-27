@@ -339,7 +339,11 @@ export const qentavoApi = {
         .order('account_id', { ascending: true }),
       client.from('projects').select('*').order('created_at', { ascending: false }),
       client.from('tasks').select('*').order('updated_at', { ascending: false }),
-      client.from('daily_reports').select('*').order('report_date', { ascending: false }),
+      client
+        .from('daily_reports')
+        .select('*')
+        .order('report_date', { ascending: false })
+        .order('created_at', { ascending: false }),
       client
         .from('announcements')
         .select('*')
@@ -352,6 +356,7 @@ export const qentavoApi = {
     ]);
 
     if (profilesRes.error) throw new Error(profilesRes.error.message);
+    if (reportsRes.error) throw new Error(reportsRes.error.message);
 
     const members = (profilesRes.data || []).map((r) => mapProfile(r as Record<string, unknown>));
     const accountByUid = new Map(members.map((m) => [m.uid, m.memberId]));
