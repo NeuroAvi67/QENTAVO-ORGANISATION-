@@ -28,6 +28,7 @@ import {
   isTransientNetworkOrServerError,
   withTransientRetry,
 } from '../utils/network';
+import { probeSupabaseReachability } from '../utils/authSession';
 import { sanitizeText, validatePasswordStrength } from '../utils/validation';
 
 function requireClient() {
@@ -108,6 +109,7 @@ async function callEdgeFunction<T>(
     const headers: Record<string, string> = {
       apikey: SUPABASE_ANON_KEY,
       'Content-Type': 'application/json',
+      'x-client-info': 'qentavo-web',
       ...extraHeaders,
     };
 
@@ -130,15 +132,34 @@ async function callEdgeFunction<T>(
         timeoutMs
       );
     } catch (err) {
-      throw new Error(
-        diagnoseServiceRequestError({
-          error: err,
+      const online = getNavigatorOnline();
+      const origin = getSafeOrigin();
+      let diagnosed = diagnoseServiceRequestError({
+        error: err,
+        endpoint,
+        origin,
+        resourceName: `Edge Function "${name}"`,
+        navigatorOnline: online,
+      });
+
+      if (online !== false && isTransientNetworkOrServerError(err)) {
+        const supabaseReachable = await probeSupabaseReachability(SUPABASE_URL, SUPABASE_ANON_KEY);
+        if (supabaseReachable === false) {
+          diagnosed = `Network error: unable to reach Supabase at ${SUPABASE_URL}. Check internet connectivity or firewall settings.`;
+        } else if (supabaseReachable === true) {
+          const originNote = origin ? ` from "${origin}"` : '';
+          diagnosed = `CORS or deployment error: Supabase is reachable, but Edge Function "${name}" failed preflight or did not respond${originNote}. Confirm "${name}" is deployed and permits this origin.`;
+        }
+        console.error('[QENTAVO Service]', {
+          functionName: name,
           endpoint,
-          origin: getSafeOrigin(),
-          resourceName: `Edge Function "${name}"`,
-          navigatorOnline: getNavigatorOnline(),
-        })
-      );
+          origin,
+          supabaseReachable,
+          errorName: err instanceof Error ? err.name : typeof err,
+        });
+      }
+
+      throw new Error(diagnosed);
     }
 
     const text = await res.text();
@@ -162,6 +183,12 @@ async function callEdgeFunction<T>(
         origin: getSafeOrigin(),
         resourceName: `Edge Function "${name}"`,
         navigatorOnline: getNavigatorOnline(),
+      });
+      console.error('[QENTAVO Service]', {
+        functionName: name,
+        endpoint,
+        origin: getSafeOrigin(),
+        status: res.status,
       });
       throw new EdgeHttpError(res.status, diagnosed);
     }

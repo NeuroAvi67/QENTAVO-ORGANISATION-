@@ -1,6 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { GoogleGenAI } from 'npm:@google/genai@^2.4.0';
-import { getCorsHeaders, isOriginAllowed, jsonResponse } from '../_shared/cors.ts';
 
 type AssistantMode =
   | 'org_assistant'
@@ -22,12 +21,97 @@ const VALID_MODES: readonly AssistantMode[] = [
 const HOURLY_USER_LIMIT = 15;
 const GEMINI_TIMEOUT_MS = 24_000;
 
+const ALLOWED_EXACT_ORIGINS = new Set<string>([
+  'https://neuroavi67.github.io',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+]);
+
+function isOriginAllowed(req: Request): boolean {
+  const origin = (req.headers.get('origin') || '').trim();
+  if (!origin) return true;
+  if (ALLOWED_EXACT_ORIGINS.has(origin)) return true;
+
+  const extraOrigins = (Deno.env.get('QENTAVO_ALLOWED_ORIGINS') || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  return (
+    origin.startsWith('http://localhost:') ||
+    origin.startsWith('http://127.0.0.1:') ||
+    (origin.startsWith('https://') && origin.endsWith('.run.app')) ||
+    extraOrigins.includes(origin)
+  );
+}
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = (req.headers.get('origin') || '').trim();
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin',
+  };
+
+  if (origin && isOriginAllowed(req)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+
+  return headers;
+}
+
+function jsonResponse(req: Request, status: number, payload: unknown): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      ...getCorsHeaders(req),
+      'Content-Type': 'application/json',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+function extractInteractionReply(interaction: {
+  output_text?: unknown;
+  outputs?: unknown;
+}): string {
+  if (typeof interaction.output_text === 'string' && interaction.output_text.trim().length > 0) {
+    return interaction.output_text.trim();
+  }
+  if (Array.isArray(interaction.outputs)) {
+    const parts = interaction.outputs
+      .map((item) =>
+        item && typeof item === 'object' && 'text' in item && typeof (item as { text?: unknown }).text === 'string'
+          ? (item as { text: string }).text
+          : ''
+      )
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts.join('\n').trim();
+    }
+  }
+  return '';
+}
+
 Deno.serve(async (req: Request) => {
+  // Handle CORS preflight before auth/payload inspection
   if (req.method === 'OPTIONS') {
     if (!isOriginAllowed(req)) {
-      return new Response('Origin not allowed', { status: 403, headers: getCorsHeaders(req) });
+      return new Response(JSON.stringify({ error: 'Origin is not permitted by CORS policy.' }), {
+        status: 403,
+        headers: {
+          ...getCorsHeaders(req),
+          'Content-Type': 'application/json',
+        },
+      });
     }
-    return new Response('ok', { headers: getCorsHeaders(req) });
+    return new Response(null, {
+      status: 204,
+      headers: getCorsHeaders(req),
+    });
   }
 
   if (!isOriginAllowed(req)) {
@@ -35,7 +119,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== 'POST') {
-    return jsonResponse(req, 405, { error: 'Method not allowed.' });
+    return jsonResponse(req, 405, { error: 'Method not allowed. Use POST.' });
   }
 
   try {
@@ -53,6 +137,9 @@ Deno.serve(async (req: Request) => {
       return jsonResponse(req, 401, { error: 'Authentication required to access Gemini AI.' });
     }
     const jwt = authHeader.slice(7).trim();
+    if (!jwt) {
+      return jsonResponse(req, 401, { error: 'Bearer token is missing.' });
+    }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
@@ -77,7 +164,7 @@ Deno.serve(async (req: Request) => {
     try {
       body = await req.json();
     } catch {
-      return jsonResponse(req, 400, { error: 'Invalid JSON request.' });
+      return jsonResponse(req, 400, { error: 'Invalid JSON request body.' });
     }
 
     const mode = typeof body.mode === 'string' ? (body.mode as AssistantMode) : 'org_assistant';
@@ -104,14 +191,20 @@ Deno.serve(async (req: Request) => {
     }
 
     // Enforce per-user rolling 1-hour rate limit for Free Tier preservation
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count: recentCalls } = await adminClient
-      .from('ai_rate_limits')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', profile.id)
-      .gte('created_at', oneHourAgo);
+    let recentCallsCount = 0;
+    try {
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { count } = await adminClient
+        .from('ai_rate_limits')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', profile.id)
+        .gte('created_at', oneHourAgo);
+      recentCallsCount = count ?? 0;
+    } catch {
+      recentCallsCount = 0;
+    }
 
-    if ((recentCalls ?? 0) >= HOURLY_USER_LIMIT) {
+    if (recentCallsCount >= HOURLY_USER_LIMIT) {
       return jsonResponse(req, 429, {
         error: `Free-tier rate limit reached (${HOURLY_USER_LIMIT} AI requests per hour). Please retry later.`,
       });
@@ -247,8 +340,8 @@ Deno.serve(async (req: Request) => {
     });
 
     const interaction = await Promise.race([interactionPromise, timeoutPromise]);
+    const reply = extractInteractionReply(interaction);
 
-    const reply = interaction.output_text?.trim();
     if (!reply) {
       return jsonResponse(req, 502, {
         error: 'Gemini returned an empty response. Please refine your prompt and try again.',
@@ -258,7 +351,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(req, 200, {
       reply,
       mode,
-      remainingQuotaThisHour: Math.max(0, HOURLY_USER_LIMIT - ((recentCalls ?? 0) + 1)),
+      remainingQuotaThisHour: Math.max(0, HOURLY_USER_LIMIT - (recentCallsCount + 1)),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

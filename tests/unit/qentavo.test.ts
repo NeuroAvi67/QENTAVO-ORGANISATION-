@@ -617,4 +617,28 @@ test('Edge Function CORS helper enforces strict allowlist and self-service passw
   assert.equal(changePwdBlock.includes('qentavo-admin-ops'), false);
 });
 
+test('gemini-assistant Edge Function is self-contained with strict CORS headers and valid config.toml', () => {
+  const geminiFn = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/gemini-assistant/index.ts'),
+    'utf8'
+  );
+  assert.equal(geminiFn.includes('../_shared/cors'), false);
+  assert.equal(geminiFn.includes("'*'"), false);
+  assert.ok(geminiFn.includes('https://neuroavi67.github.io'));
+  assert.ok(geminiFn.includes('POST, OPTIONS'));
+  assert.ok(geminiFn.includes('authorization, x-client-info, apikey, content-type'));
+  assert.ok(geminiFn.includes("Deno.env.get('GEMINI_API_KEY')"));
+  assert.ok(geminiFn.includes('status: 204'));
+  assert.ok(geminiFn.includes('extractInteractionReply'));
+
+  const configToml = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/config.toml'),
+    'utf8'
+  );
+  assert.ok(configToml.includes('project_id = "tizdwunijyagnfkydisz"'));
+  assert.ok(configToml.includes('[functions.gemini-assistant]'));
+  assert.ok(configToml.includes('verify_jwt = false'));
+});
+
+
 
