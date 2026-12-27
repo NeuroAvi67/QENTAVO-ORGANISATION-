@@ -9,6 +9,7 @@ import {
   MemberMonogram,
   StatusIndicator,
 } from '../components/UIPrimitives';
+import { formatDisplayDate, formatDisplayDateTime, getTodayIsoInTimezone } from '../utils/date';
 import { computeMemberContributions } from '../utils/metrics';
 import type { MemberProfile } from '../types/qentavo';
 
@@ -30,6 +31,10 @@ export function TeamPage() {
   const reports = snapshot?.dailyReports || [];
   const projects = snapshot?.projects || [];
   const ideas = snapshot?.ideas || [];
+  const activityLogs = snapshot?.activityLogs || [];
+  const timezone = snapshot?.settings.timezone || 'Asia/Kolkata';
+  const dateFormat = snapshot?.settings.dateFormat || 'DD/MM/YYYY';
+  const todayIso = getTodayIsoInTimezone(timezone);
 
   const summaries = useMemo(
     () => computeMemberContributions(members, tasks, reports, projects, ideas),
@@ -104,9 +109,11 @@ export function TeamPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-white">Organisation Directory</h2>
+          <h2 className="font-display text-2xl font-semibold text-white">
+            Organisation Directory &amp; Member Progress
+          </h2>
           <p className="text-sm text-slate-400">
-            Five predefined QENTAVO members, responsibilities, and measurable workload.
+            Transparent cross-member progress across tasks, projects, daily reports, ideas, and recent activity.
           </p>
         </div>
         <div className="relative w-full sm:w-72">
@@ -128,10 +135,25 @@ export function TeamPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {filteredMembers.map((member) => {
           const stats = summaryMap.get(member.uid);
           const isSelf = member.uid === user?.uid;
+
+          const memberReports = reports.filter((r) => r.authorUid === member.uid);
+          const latestReport = memberReports[0];
+          const submittedToday = memberReports.some((r) => String(r.date).slice(0, 10) === todayIso);
+
+          const memberActiveProjects = projects.filter(
+            (p) =>
+              p.status !== 'archived' &&
+              (p.ownerUid === member.uid || p.memberUids.includes(member.uid))
+          );
+
+          const memberRecentLogs = activityLogs
+            .filter((l) => l.actorUid === member.uid)
+            .slice(0, 3);
+
           return (
             <article
               key={member.uid}
@@ -155,10 +177,16 @@ export function TeamPage() {
                       </p>
                     </div>
                   </div>
-                  <StatusIndicator
-                    tone={member.isActive ? 'success' : 'danger'}
-                    label={member.isActive ? 'Active' : 'Deactivated'}
-                  />
+                  <div className="flex flex-col items-end gap-1.5">
+                    <StatusIndicator
+                      tone={member.isActive ? 'success' : 'danger'}
+                      label={member.isActive ? 'Active' : 'Deactivated'}
+                    />
+                    <StatusIndicator
+                      tone={submittedToday ? 'info' : 'warning'}
+                      label={submittedToday ? 'Reported Today' : 'No Report Today'}
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -180,33 +208,95 @@ export function TeamPage() {
                 </div>
 
                 {stats && (
-                  <div className="grid grid-cols-4 gap-2 pt-3.5 border-t border-slate-800/70 text-center">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-3.5 border-t border-slate-800/70 text-center">
                     <div className="q-subsurface rounded-lg py-2 px-1">
-                      <p className="text-[11px] text-slate-400">Active</p>
-                      <p className="text-sm font-mono-tabular font-semibold text-blue-300">
-                        {stats.tasksPending + stats.tasksInProgress}
-                      </p>
-                    </div>
-                    <div className="q-subsurface rounded-lg py-2 px-1">
-                      <p className="text-[11px] text-slate-400">Done</p>
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Done</p>
                       <p className="text-sm font-mono-tabular font-semibold text-emerald-400">
                         {stats.tasksCompleted}
                       </p>
                     </div>
                     <div className="q-subsurface rounded-lg py-2 px-1">
-                      <p className="text-[11px] text-slate-400">Reports</p>
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">In Prog</p>
+                      <p className="text-sm font-mono-tabular font-semibold text-blue-300">
+                        {stats.tasksInProgress}
+                      </p>
+                    </div>
+                    <div className="q-subsurface rounded-lg py-2 px-1">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Pending</p>
+                      <p className="text-sm font-mono-tabular font-semibold text-amber-300">
+                        {stats.tasksPending + stats.tasksBlocked}
+                      </p>
+                    </div>
+                    <div className="q-subsurface rounded-lg py-2 px-1">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Reports</p>
                       <p className="text-sm font-mono-tabular font-semibold text-white">
                         {stats.reportsSubmitted}
                       </p>
                     </div>
                     <div className="q-subsurface rounded-lg py-2 px-1">
-                      <p className="text-[11px] text-slate-400">Projects</p>
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Hours</p>
+                      <p className="text-sm font-mono-tabular font-semibold text-slate-200">
+                        {stats.totalHoursLogged}
+                      </p>
+                    </div>
+                    <div className="q-subsurface rounded-lg py-2 px-1">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Ideas</p>
                       <p className="text-sm font-mono-tabular font-semibold text-white">
-                        {stats.projectsParticipated}
+                        {stats.ideasSubmitted}
                       </p>
                     </div>
                   </div>
                 )}
+
+                {/* Active Projects + Latest Report + Recent Activity */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
+                  <div className="q-subsurface rounded-xl p-3 space-y-1.5">
+                    <p className="text-[10px] uppercase tracking-[0.08em] font-medium text-slate-400">
+                      Projects &amp; Latest Report
+                    </p>
+                    {memberActiveProjects.length === 0 ? (
+                      <p className="text-slate-500">No active projects linked.</p>
+                    ) : (
+                      <p className="text-slate-200 leading-relaxed">
+                        {memberActiveProjects.map((p) => p.name).join(' · ')}
+                      </p>
+                    )}
+                    {latestReport ? (
+                      <p className="text-slate-400 line-clamp-2 pt-1 border-t border-slate-800/60">
+                        <span className="font-mono-tabular text-blue-300/90">
+                          {formatDisplayDate(latestReport.date, dateFormat)}:
+                        </span>{' '}
+                        {latestReport.completedWork}
+                      </p>
+                    ) : (
+                      <p className="text-slate-500 pt-1 border-t border-slate-800/60">
+                        No daily report submitted yet.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="q-subsurface rounded-xl p-3 space-y-1.5">
+                    <p className="text-[10px] uppercase tracking-[0.08em] font-medium text-slate-400">
+                      Recent Activity
+                    </p>
+                    {memberRecentLogs.length === 0 ? (
+                      <p className="text-slate-500">No activity recorded yet.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {memberRecentLogs.map((log) => (
+                          <li key={log.id} className="flex items-center justify-between gap-2 text-slate-300">
+                            <span className="truncate font-mono-tabular text-[11px] text-blue-200/90">
+                              {log.eventType.replace(/_/g, ' ')}
+                            </span>
+                            <span className="font-mono-tabular text-[10px] text-slate-500 shrink-0">
+                              {formatDisplayDateTime(log.timestamp, timezone, dateFormat)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {isAdmin && (

@@ -13,6 +13,7 @@ import {
   Megaphone,
   Menu,
   Radio,
+  RefreshCw,
   Settings,
   SlidersHorizontal,
   Sparkles,
@@ -49,7 +50,8 @@ const CONTROL_CENTRE_ITEM = {
 
 export function CommandLayout({ children }: { children: React.ReactNode }) {
   const { user, isAdmin, logout } = useAuth();
-  const { snapshot, isOffline, realtimeStatus, toasts, dismissToast } = useWorkspace();
+  const { snapshot, loading, error, isOffline, realtimeStatus, refresh, toasts, dismissToast } =
+    useWorkspace();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
 
@@ -196,6 +198,23 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 p-4 rounded-xl bg-red-950/40 border border-red-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-red-200"
+            >
+              <span>{error}</span>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void refresh()}
+                className="q-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 self-start sm:self-auto"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{loading ? 'Retrying...' : 'Retry Sync'}</span>
+              </button>
+            </div>
+          )}
           <div key={location.pathname} className="q-page-enter">
             {children}
           </div>

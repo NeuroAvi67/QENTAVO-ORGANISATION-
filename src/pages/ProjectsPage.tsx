@@ -341,6 +341,58 @@ export function ProjectsPage() {
                     />
                   </div>
                 </div>
+
+                {/* Linked Project Tasks */}
+                <div className="space-y-2.5 pt-3 border-t border-slate-800/70">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-[11px] uppercase tracking-[0.08em] font-semibold text-slate-400">
+                      Linked Tasks ({projectTasks.length})
+                    </h4>
+                    <span className="text-xs font-mono-tabular text-slate-400">
+                      {projectTasks.filter((t) => t.status === 'completed').length} completed ·{' '}
+                      {projectTasks.filter((t) => t.status !== 'completed').length} pending/active
+                    </span>
+                  </div>
+                  {projectTasks.length === 0 ? (
+                    <p className="text-xs text-slate-500">No tasks linked to this project yet.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {projectTasks.slice(0, 6).map((t) => {
+                        const assignee = memberMap.get(t.assignedTo);
+                        return (
+                          <div
+                            key={t.id}
+                            className="q-subsurface flex items-center justify-between gap-3 p-3 rounded-xl text-xs"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="font-medium text-white truncate">{t.title}</p>
+                              <p className="text-[11px] font-mono-tabular text-slate-400 truncate">
+                                {assignee?.displayName || t.assignedTo} · Due{' '}
+                                {formatDisplayDate(t.deadline, dateFormat)}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <StatusIndicator
+                                tone={
+                                  t.status === 'completed'
+                                    ? 'success'
+                                    : t.status === 'blocked'
+                                    ? 'danger'
+                                    : t.status === 'under_review'
+                                    ? 'warning'
+                                    : t.status === 'in_progress'
+                                    ? 'info'
+                                    : 'neutral'
+                                }
+                                label={`${t.progress}%`}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </article>
             );
           })}

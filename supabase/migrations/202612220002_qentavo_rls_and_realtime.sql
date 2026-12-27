@@ -253,18 +253,11 @@ CREATE POLICY profiles_update ON public.profiles
   USING (public.qentavo_is_admin() OR (id = auth.uid() AND public.qentavo_is_active_member()))
   WITH CHECK (public.qentavo_is_admin() OR (id = auth.uid() AND public.qentavo_is_active_member()));
 
--- PROJECTS
+-- PROJECTS (Visible to all active QENTAVO members; mutations scoped to collaborators/admins)
 DROP POLICY IF EXISTS projects_select ON public.projects;
 CREATE POLICY projects_select ON public.projects
   FOR SELECT TO authenticated
-  USING (
-    public.qentavo_is_admin()
-    OR (
-      public.qentavo_is_active_member()
-      AND status <> 'archived'
-      AND (owner_id = auth.uid() OR auth.uid() = ANY(member_ids))
-    )
-  );
+  USING (public.qentavo_is_active_member());
 
 DROP POLICY IF EXISTS projects_insert ON public.projects;
 CREATE POLICY projects_insert ON public.projects
@@ -296,25 +289,11 @@ CREATE POLICY projects_delete ON public.projects
   FOR DELETE TO authenticated
   USING (public.qentavo_is_admin());
 
--- TASKS
+-- TASKS (Visible organisation-wide to all active members; updates strictly scoped to assignee/admin)
 DROP POLICY IF EXISTS tasks_select ON public.tasks;
 CREATE POLICY tasks_select ON public.tasks
   FOR SELECT TO authenticated
-  USING (
-    public.qentavo_is_admin()
-    OR (
-      public.qentavo_is_active_member()
-      AND (
-        assigned_to = auth.uid()
-        OR EXISTS (
-          SELECT 1 FROM public.projects p
-          WHERE p.id = tasks.project_id
-            AND p.status <> 'archived'
-            AND (p.owner_id = auth.uid() OR auth.uid() = ANY(p.member_ids))
-        )
-      )
-    )
-  );
+  USING (public.qentavo_is_active_member());
 
 DROP POLICY IF EXISTS tasks_insert ON public.tasks;
 CREATE POLICY tasks_insert ON public.tasks
@@ -383,17 +362,11 @@ CREATE POLICY announcements_delete ON public.announcements
   FOR DELETE TO authenticated
   USING (public.qentavo_is_admin());
 
--- IDEAS
+-- IDEAS (All submitted ideas visible organisation-wide to active members; reviews remain admin-only)
 DROP POLICY IF EXISTS ideas_select ON public.ideas;
 CREATE POLICY ideas_select ON public.ideas
   FOR SELECT TO authenticated
-  USING (
-    public.qentavo_is_admin()
-    OR (
-      public.qentavo_is_active_member()
-      AND (submitted_by = auth.uid() OR status = 'approved')
-    )
-  );
+  USING (public.qentavo_is_active_member());
 
 DROP POLICY IF EXISTS ideas_insert ON public.ideas;
 CREATE POLICY ideas_insert ON public.ideas
@@ -417,14 +390,11 @@ CREATE POLICY ideas_delete ON public.ideas
   FOR DELETE TO authenticated
   USING (public.qentavo_is_admin());
 
--- ACTIVITY LOGS (Immutable; members see their own logs, admins see full history)
+-- ACTIVITY LOGS (Immutable audit stream visible organisation-wide to active members)
 DROP POLICY IF EXISTS activity_logs_select ON public.activity_logs;
 CREATE POLICY activity_logs_select ON public.activity_logs
   FOR SELECT TO authenticated
-  USING (
-    public.qentavo_is_admin()
-    OR (public.qentavo_is_active_member() AND actor_id = auth.uid())
-  );
+  USING (public.qentavo_is_active_member());
 
 DROP POLICY IF EXISTS activity_logs_insert ON public.activity_logs;
 CREATE POLICY activity_logs_insert ON public.activity_logs

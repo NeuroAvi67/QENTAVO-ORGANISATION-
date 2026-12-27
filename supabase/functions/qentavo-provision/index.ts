@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { getCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { getCorsHeaders, isOriginAllowed, jsonResponse } from '../_shared/cors.ts';
 
 interface AccountSeed {
   accountId: 'QNT-001' | 'QNT-002' | 'QNT-003' | 'QNT-004' | 'QNT-005';
@@ -78,7 +78,14 @@ function validatePassword(pwd: unknown): string | null {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
+    if (!isOriginAllowed(req)) {
+      return new Response('Origin not allowed', { status: 403, headers: getCorsHeaders(req) });
+    }
     return new Response('ok', { headers: getCorsHeaders(req) });
+  }
+
+  if (!isOriginAllowed(req)) {
+    return jsonResponse(req, 403, { error: 'Origin is not permitted by CORS policy.' });
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');

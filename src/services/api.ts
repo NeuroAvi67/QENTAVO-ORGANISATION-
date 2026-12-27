@@ -22,7 +22,13 @@ import type {
   UserRole,
   WorkspaceSnapshot,
 } from '../types/qentavo';
-import { sanitizeText } from '../utils/validation';
+import {
+  diagnoseServiceRequestError,
+  isJwtExpiredError,
+  isTransientNetworkOrServerError,
+  withTransientRetry,
+} from '../utils/network';
+import { sanitizeText, validatePasswordStrength } from '../utils/validation';
 
 function requireClient() {
   if (!supabase) {
@@ -31,12 +37,55 @@ function requireClient() {
   return supabase;
 }
 
-async function getAccessToken(): Promise<string> {
+function getSafeOrigin(): string | undefined {
+  return typeof window !== 'undefined' && window.location ? window.location.origin : undefined;
+}
+
+function getNavigatorOnline(): boolean | undefined {
+  return typeof navigator !== 'undefined' ? navigator.onLine : undefined;
+}
+
+async function getAccessToken(forceRefresh = false): Promise<string> {
   const client = requireClient();
-  const { data } = await client.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new Error('Authentication session expired. Please sign in again.');
-  return token;
+  const { data, error } = await client.auth.getSession();
+  const currentSession = data.session;
+  const expiresSoon =
+    currentSession?.expires_at !== undefined &&
+    currentSession.expires_at * 1000 < Date.now() + 45_000;
+
+  if (!error && currentSession?.access_token && !forceRefresh && !expiresSoon) {
+    return currentSession.access_token;
+  }
+
+  const { data: refreshed, error: refreshErr } = await client.auth.refreshSession();
+  const nextToken = refreshed.session?.access_token;
+  if (refreshErr || !nextToken) {
+    throw new Error('Authentication session expired. Please sign in again.');
+  }
+  return nextToken;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
+}
+
+class EdgeHttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'EdgeHttpError';
+    this.status = status;
+  }
 }
 
 async function callEdgeFunction<T>(
@@ -44,47 +93,106 @@ async function callEdgeFunction<T>(
   method: 'GET' | 'POST',
   body?: unknown,
   extraHeaders: Record<string, string> = {},
-  requireAuth = true
+  requireAuth = true,
+  options: { timeoutMs?: number; retryOnTransient?: boolean } = {}
 ): Promise<T> {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     throw new Error('Supabase connection is not configured.');
   }
 
-  const headers: Record<string, string> = {
-    apikey: SUPABASE_ANON_KEY,
-    'Content-Type': 'application/json',
-    ...extraHeaders,
+  const endpoint = `${SUPABASE_URL}/functions/v1/${name}`;
+  const timeoutMs = options.timeoutMs ?? (name === 'gemini-assistant' ? 30_000 : 15_000);
+  const maxAttempts = options.retryOnTransient ? 2 : 1;
+
+  const executeAttempt = async (forceTokenRefresh: boolean): Promise<T> => {
+    const headers: Record<string, string> = {
+      apikey: SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+      ...extraHeaders,
+    };
+
+    if (requireAuth) {
+      const token = await getAccessToken(forceTokenRefresh);
+      headers.Authorization = `Bearer ${token}`;
+    } else {
+      headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+    }
+
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(
+        endpoint,
+        {
+          method,
+          headers,
+          body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
+        },
+        timeoutMs
+      );
+    } catch (err) {
+      throw new Error(
+        diagnoseServiceRequestError({
+          error: err,
+          endpoint,
+          origin: getSafeOrigin(),
+          resourceName: `Edge Function "${name}"`,
+          navigatorOnline: getNavigatorOnline(),
+        })
+      );
+    }
+
+    const text = await res.text();
+    let parsed: unknown = {};
+    try {
+      parsed = text ? JSON.parse(text) : {};
+    } catch {
+      parsed = { error: text || `Edge Function error (${res.status})` };
+    }
+
+    if (!res.ok) {
+      const serverMsg =
+        parsed && typeof parsed === 'object' && 'error' in parsed
+          ? String((parsed as { error: unknown }).error)
+          : undefined;
+      const diagnosed = diagnoseServiceRequestError({
+        error: new Error(serverMsg || `HTTP ${res.status}`),
+        status: res.status,
+        serverMessage: serverMsg,
+        endpoint,
+        origin: getSafeOrigin(),
+        resourceName: `Edge Function "${name}"`,
+        navigatorOnline: getNavigatorOnline(),
+      });
+      throw new EdgeHttpError(res.status, diagnosed);
+    }
+
+    return parsed as T;
   };
 
-  if (requireAuth) {
-    const token = await getAccessToken();
-    headers.Authorization = `Bearer ${token}`;
-  } else {
-    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
-  }
-
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
-    method,
-    headers,
-    body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
-  });
-
-  const text = await res.text();
-  let parsed: unknown = {};
-  try {
-    parsed = text ? JSON.parse(text) : {};
-  } catch {
-    parsed = { error: text || `Edge Function error (${res.status})` };
-  }
-
-  if (!res.ok) {
-    const msg =
-      parsed && typeof parsed === 'object' && 'error' in parsed
-        ? String((parsed as { error: unknown }).error)
-        : `Request failed (${res.status})`;
-    throw new Error(msg);
-  }
-  return parsed as T;
+  let authRetried = false;
+  return withTransientRetry(
+    async () => {
+      try {
+        return await executeAttempt(authRetried);
+      } catch (err) {
+        if (requireAuth && !authRetried && err instanceof EdgeHttpError && err.status === 401) {
+          authRetried = true;
+          return await executeAttempt(true);
+        }
+        throw err;
+      }
+    },
+    {
+      maxAttempts,
+      baseDelayMs: 450,
+      shouldRetry: (err) => {
+        if (err instanceof EdgeHttpError) {
+          return isTransientNetworkOrServerError(err, err.status) && err.status !== 429;
+        }
+        return isTransientNetworkOrServerError(err);
+      },
+    }
+  );
 }
 
 function mapProfile(row: Record<string, unknown>): MemberProfile {
@@ -252,14 +360,24 @@ async function logActivity(
   entityId: string,
   metadata: Record<string, string | number | boolean | null> = {}
 ): Promise<void> {
-  const client = requireClient();
-  await client.from('activity_logs').insert({
-    actor_id: actorId,
-    action,
-    entity_type: entityType,
-    entity_id: entityId,
-    metadata,
-  });
+  try {
+    const client = requireClient();
+    const { error } = await client.from('activity_logs').insert({
+      actor_id: actorId,
+      action,
+      entity_type: entityType,
+      entity_id: entityId,
+      metadata,
+    });
+    if (error) {
+      console.warn('[QENTAVO Audit] Failed to record activity log:', error.message);
+    }
+  } catch (err) {
+    console.warn(
+      '[QENTAVO Audit] Failed to record activity log:',
+      err instanceof Error ? err.message : 'Unknown error'
+    );
+  }
 }
 
 async function createNotification(
@@ -286,7 +404,14 @@ export interface ProvisioningStatusResponse {
 export const qentavoApi = {
   async getProvisioningStatus(): Promise<ProvisioningStatusResponse> {
     try {
-      return await callEdgeFunction<ProvisioningStatusResponse>('qentavo-provision', 'GET', undefined, {}, false);
+      return await callEdgeFunction<ProvisioningStatusResponse>(
+        'qentavo-provision',
+        'GET',
+        undefined,
+        {},
+        false,
+        { retryOnTransient: true, timeoutMs: 8000 }
+      );
     } catch (err) {
       return {
         provisioned: true,
@@ -311,81 +436,200 @@ export const qentavoApi = {
 
   async fetchProfileById(uid: string): Promise<MemberProfile | null> {
     const client = requireClient();
-    const { data, error } = await client
-      .from('profiles')
-      .select('id, account_id, username, display_name, role, status, avatar_url, responsibilities, created_at, updated_at')
-      .eq('id', uid)
-      .maybeSingle();
+    const { data, error } = await withTransientRetry(
+      async () =>
+        await client
+          .from('profiles')
+          .select('id, account_id, username, display_name, role, status, avatar_url, responsibilities, created_at, updated_at')
+          .eq('id', uid)
+          .maybeSingle(),
+      { maxAttempts: 2 }
+    );
     if (error || !data) return null;
     return mapProfile(data as Record<string, unknown>);
   },
 
   async getWorkspace(): Promise<WorkspaceSnapshot> {
     const client = requireClient();
-    const [
-      profilesRes,
-      projectsRes,
-      tasksRes,
-      reportsRes,
-      announcementsRes,
-      ideasRes,
-      logsRes,
-      notificationsRes,
-      settingsRes,
-    ] = await Promise.all([
-      client
-        .from('profiles')
-        .select('id, account_id, username, display_name, role, status, avatar_url, responsibilities, created_at, updated_at')
-        .order('account_id', { ascending: true }),
-      client.from('projects').select('*').order('created_at', { ascending: false }),
-      client.from('tasks').select('*').order('updated_at', { ascending: false }),
-      client
-        .from('daily_reports')
-        .select('*')
-        .order('report_date', { ascending: false })
-        .order('created_at', { ascending: false }),
-      client
-        .from('announcements')
-        .select('*')
-        .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false }),
-      client.from('ideas').select('*').order('created_at', { ascending: false }),
-      client.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(200),
-      client.from('notifications').select('*').order('created_at', { ascending: false }).limit(50),
-      client.from('org_settings').select('*').eq('id', 1).maybeSingle(),
-    ]);
+    let refreshedOnce = false;
 
-    if (profilesRes.error) throw new Error(profilesRes.error.message);
-    if (reportsRes.error) throw new Error(reportsRes.error.message);
+    const loadOnce = async (): Promise<WorkspaceSnapshot> => {
+      const [
+        profilesRes,
+        projectsRes,
+        tasksRes,
+        reportsRes,
+        announcementsRes,
+        ideasRes,
+        logsRes,
+        notificationsRes,
+        settingsRes,
+      ] = await Promise.all([
+        client
+          .from('profiles')
+          .select('id, account_id, username, display_name, role, status, avatar_url, responsibilities, created_at, updated_at')
+          .order('account_id', { ascending: true }),
+        client.from('projects').select('*').order('created_at', { ascending: false }),
+        client.from('tasks').select('*').order('updated_at', { ascending: false }),
+        client
+          .from('daily_reports')
+          .select('*')
+          .order('report_date', { ascending: false })
+          .order('created_at', { ascending: false }),
+        client
+          .from('announcements')
+          .select('*')
+          .order('is_pinned', { ascending: false })
+          .order('created_at', { ascending: false }),
+        client.from('ideas').select('*').order('created_at', { ascending: false }),
+        client.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(200),
+        client.from('notifications').select('*').order('created_at', { ascending: false }).limit(50),
+        client.from('org_settings').select('*').eq('id', 1).maybeSingle(),
+      ]);
 
-    const members = (profilesRes.data || []).map((r) => mapProfile(r as Record<string, unknown>));
-    const accountByUid = new Map(members.map((m) => [m.uid, m.memberId]));
+      const queryChecks = [
+        { name: 'profiles', error: profilesRes.error },
+        { name: 'projects', error: projectsRes.error },
+        { name: 'tasks', error: tasksRes.error },
+        { name: 'daily_reports', error: reportsRes.error },
+        { name: 'announcements', error: announcementsRes.error },
+        { name: 'ideas', error: ideasRes.error },
+        { name: 'activity_logs', error: logsRes.error },
+        { name: 'notifications', error: notificationsRes.error },
+        { name: 'org_settings', error: settingsRes.error },
+      ];
 
-    return {
-      members,
-      projects: (projectsRes.data || []).map((r) => mapProject(r as Record<string, unknown>)),
-      tasks: (tasksRes.data || []).map((r) => mapTask(r as Record<string, unknown>)),
-      dailyReports: (reportsRes.data || []).map((r) =>
-        mapReport(r as Record<string, unknown>, accountByUid)
-      ),
-      announcements: (announcementsRes.data || []).map((r) =>
-        mapAnnouncement(r as Record<string, unknown>)
-      ),
-      ideas: (ideasRes.data || []).map((r) => mapIdea(r as Record<string, unknown>)),
-      activityLogs: (logsRes.data || []).map((r) => mapLog(r as Record<string, unknown>)),
-      notifications: (notificationsRes.data || []).map((r) =>
-        mapNotification(r as Record<string, unknown>)
-      ),
-      settings: mapSettings((settingsRes.data as Record<string, unknown> | null) ?? null),
+      for (const check of queryChecks) {
+        if (check.error) {
+          if (!refreshedOnce && isJwtExpiredError(check.error)) {
+            refreshedOnce = true;
+            await getAccessToken(true);
+            return loadOnce();
+          }
+          throw new Error(
+            diagnoseServiceRequestError({
+              error: check.error,
+              resourceName: `workspace ${check.name} table`,
+              origin: getSafeOrigin(),
+              navigatorOnline: getNavigatorOnline(),
+            })
+          );
+        }
+      }
+
+      const members = (profilesRes.data || []).map((r) => mapProfile(r as Record<string, unknown>));
+      const accountByUid = new Map(members.map((m) => [m.uid, m.memberId]));
+
+      return {
+        members,
+        projects: (projectsRes.data || []).map((r) => mapProject(r as Record<string, unknown>)),
+        tasks: (tasksRes.data || []).map((r) => mapTask(r as Record<string, unknown>)),
+        dailyReports: (reportsRes.data || []).map((r) =>
+          mapReport(r as Record<string, unknown>, accountByUid)
+        ),
+        announcements: (announcementsRes.data || []).map((r) =>
+          mapAnnouncement(r as Record<string, unknown>)
+        ),
+        ideas: (ideasRes.data || []).map((r) => mapIdea(r as Record<string, unknown>)),
+        activityLogs: (logsRes.data || []).map((r) => mapLog(r as Record<string, unknown>)),
+        notifications: (notificationsRes.data || []).map((r) =>
+          mapNotification(r as Record<string, unknown>)
+        ),
+        settings: mapSettings((settingsRes.data as Record<string, unknown> | null) ?? null),
+      };
     };
+
+    return withTransientRetry(loadOnce, {
+      maxAttempts: 3,
+      baseDelayMs: 350,
+    });
   },
 
-  changeOwnPassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean }> {
-    return callEdgeFunction('qentavo-admin-ops', 'POST', {
-      action: 'change_own_password',
-      currentPassword,
-      newPassword,
+  async changeOwnPassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean }> {
+    const client = requireClient();
+    if (!currentPassword) {
+      throw new Error('Current password is required.');
+    }
+    const strengthErr = validatePasswordStrength(newPassword);
+    if (strengthErr) {
+      throw new Error(strengthErr);
+    }
+    if (currentPassword === newPassword) {
+      throw new Error('New password must be different from your current password.');
+    }
+
+    await getAccessToken();
+    const { data: userData, error: userErr } = await client.auth.getUser();
+    if (userErr || !userData.user) {
+      throw new Error('Authentication session expired. Please sign in again.');
+    }
+
+    const email = userData.user.email;
+    if (!email) {
+      throw new Error('Unable to verify account identity for password change.');
+    }
+
+    // Verify the current password directly against Supabase Auth without mutating the active storage session
+    const verifyEndpoint = `${SUPABASE_URL}/auth/v1/token?grant_type=password`;
+    let verifyRes: Response;
+    try {
+      verifyRes = await fetchWithTimeout(
+        verifyEndpoint,
+        {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email, password: currentPassword }),
+        },
+        12_000
+      );
+    } catch (err) {
+      throw new Error(
+        diagnoseServiceRequestError({
+          error: err,
+          endpoint: verifyEndpoint,
+          origin: getSafeOrigin(),
+          resourceName: 'Supabase Authentication service',
+          navigatorOnline: getNavigatorOnline(),
+        })
+      );
+    }
+
+    if (!verifyRes.ok) {
+      if (verifyRes.status === 400 || verifyRes.status === 401) {
+        throw new Error('Current password is incorrect.');
+      }
+      throw new Error(
+        diagnoseServiceRequestError({
+          error: new Error(`HTTP ${verifyRes.status}`),
+          status: verifyRes.status,
+          endpoint: verifyEndpoint,
+          origin: getSafeOrigin(),
+          resourceName: 'Supabase Authentication service',
+          navigatorOnline: getNavigatorOnline(),
+        })
+      );
+    }
+
+    const { error: updateErr } = await client.auth.updateUser({ password: newPassword });
+    if (updateErr) {
+      throw new Error(
+        diagnoseServiceRequestError({
+          error: updateErr,
+          resourceName: 'Supabase Authentication password update',
+          origin: getSafeOrigin(),
+          navigatorOnline: getNavigatorOnline(),
+        })
+      );
+    }
+
+    await logActivity(userData.user.id, 'PASSWORD_CHANGED', 'auth', userData.user.id, {
+      method: 'self_service',
     });
+
+    return { ok: true };
   },
 
   adminResetPassword(targetId: string, newPassword: string): Promise<{ ok: boolean }> {
@@ -421,14 +665,28 @@ export const qentavoApi = {
     counts: Record<string, number>;
     [key: string]: unknown;
   }> {
-    return callEdgeFunction('qentavo-admin-ops', 'POST', { action: 'export_backup' });
+    return callEdgeFunction(
+      'qentavo-admin-ops',
+      'POST',
+      { action: 'export_backup' },
+      {},
+      true,
+      { retryOnTransient: true, timeoutMs: 25_000 }
+    );
   },
 
   askGeminiAssistant(
     mode: AssistantMode,
     prompt: string
   ): Promise<{ reply: string; mode: AssistantMode; remainingQuotaThisHour: number }> {
-    return callEdgeFunction('gemini-assistant', 'POST', { mode, prompt });
+    return callEdgeFunction(
+      'gemini-assistant',
+      'POST',
+      { mode, prompt },
+      {},
+      true,
+      { timeoutMs: 30_000, retryOnTransient: false }
+    );
   },
 
   async createTask(

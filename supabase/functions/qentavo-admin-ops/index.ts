@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { getCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { getCorsHeaders, isOriginAllowed, jsonResponse } from '../_shared/cors.ts';
 
 function validatePassword(pwd: unknown): string | null {
   if (typeof pwd !== 'string' || pwd.length < 12) {
@@ -16,12 +16,21 @@ function validatePassword(pwd: unknown): string | null {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
+    if (!isOriginAllowed(req)) {
+      return new Response('Origin not allowed', { status: 403, headers: getCorsHeaders(req) });
+    }
     return new Response('ok', { headers: getCorsHeaders(req) });
+  }
+
+  if (!isOriginAllowed(req)) {
+    return jsonResponse(req, 403, { error: 'Origin is not permitted by CORS policy.' });
   }
 
   if (req.method !== 'POST') {
     return jsonResponse(req, 405, { error: 'Method not allowed.' });
   }
+
+  try {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
@@ -310,4 +319,8 @@ Deno.serve(async (req: Request) => {
   }
 
   return jsonResponse(req, 400, { error: 'Unsupported administrative action.' });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unexpected server error.';
+    return jsonResponse(req, 500, { error: message });
+  }
 });

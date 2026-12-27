@@ -24,6 +24,8 @@ export function SettingsPage() {
   const [targetUid, setTargetUid] = useState(user?.uid || '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwdFeedback, setPwdFeedback] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
   const [savingPwd, setSavingPwd] = useState(false);
 
   // Organisation Settings State
@@ -57,9 +59,26 @@ export function SettingsPage() {
 
   async function handlePasswordSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setPwdFeedback(null);
+
     const err = validatePasswordStrength(newPassword);
     if (err) {
+      setPwdFeedback({ tone: 'error', text: err });
       pushToast('error', err);
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      const msg = 'New password and confirmation password do not match.';
+      setPwdFeedback({ tone: 'error', text: msg });
+      pushToast('error', msg);
+      return;
+    }
+
+    if (isSelfPasswordChange && currentPassword === newPassword) {
+      const msg = 'New password must be different from your current password.';
+      setPwdFeedback({ tone: 'error', text: msg });
+      pushToast('error', msg);
       return;
     }
 
@@ -72,9 +91,14 @@ export function SettingsPage() {
       }
       setCurrentPassword('');
       setNewPassword('');
-      pushToast('success', 'Password updated securely.');
+      setConfirmPassword('');
+      const okMsg = 'Password updated securely.';
+      setPwdFeedback({ tone: 'success', text: okMsg });
+      pushToast('success', okMsg);
     } catch (err) {
-      pushToast('error', err instanceof Error ? err.message : 'Unable to update password.');
+      const msg = err instanceof Error ? err.message : 'Unable to update password.';
+      setPwdFeedback({ tone: 'error', text: msg });
+      pushToast('error', msg);
     } finally {
       setSavingPwd(false);
     }
@@ -189,10 +213,46 @@ export function SettingsPage() {
               maxLength={128}
               autoComplete="new-password"
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                setPwdFeedback(null);
+              }}
               className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
             />
           </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="pwd-confirm" className="block text-xs font-medium text-slate-300">
+              Confirm New Password
+            </label>
+            <input
+              id="pwd-confirm"
+              type="password"
+              required
+              minLength={12}
+              maxLength={128}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                setPwdFeedback(null);
+              }}
+              className="q-input w-full px-3.5 py-2.5 text-sm rounded-xl min-h-[42px]"
+            />
+          </div>
+
+          {pwdFeedback && (
+            <div
+              role={pwdFeedback.tone === 'error' ? 'alert' : 'status'}
+              className={`p-3 rounded-xl border text-xs ${
+                pwdFeedback.tone === 'error'
+                  ? 'bg-red-950/35 border-red-800/60 text-red-200'
+                  : 'bg-emerald-950/35 border-emerald-800/60 text-emerald-200'
+              }`}
+            >
+              {pwdFeedback.text}
+            </div>
+          )}
 
           <button
             type="submit"

@@ -19,6 +19,12 @@ import {
   generateWeeklyOrganisationReport,
 } from '../../src/utils/metrics';
 import {
+  diagnoseServiceRequestError,
+  isJwtExpiredError,
+  isTransientNetworkOrServerError,
+  withTransientRetry,
+} from '../../src/utils/network';
+import {
   validateDailyReportInput,
   validatePasswordStrength,
   validateProjectInput,
@@ -513,4 +519,102 @@ test('diagnoseEdgeLoginError distinguishes CORS, network, URL, 404, 5xx, env, an
     ['ok', 'session', 'session.user_id']
   );
 });
+
+test('network helpers detect JWT expiry, transient errors, diagnose Failed to fetch, and bound retries', async () => {
+  assert.equal(isJwtExpiredError({ message: 'JWT expired', code: 'PGRST301' }), true);
+  assert.equal(isJwtExpiredError({ message: 'permission denied' }, 403), false);
+
+  assert.equal(isTransientNetworkOrServerError(new TypeError('Failed to fetch')), true);
+  assert.equal(isTransientNetworkOrServerError(new Error('HTTP 503'), 503), true);
+  assert.equal(isTransientNetworkOrServerError(new Error('Bad Request'), 400), false);
+
+  const corsOrNetworkMsg = diagnoseServiceRequestError({
+    error: new TypeError('Failed to fetch'),
+    origin: 'https://neuroavi67.github.io',
+    resourceName: 'Edge Function "gemini-assistant"',
+    navigatorOnline: true,
+  });
+  assert.match(corsOrNetworkMsg, /gemini-assistant/);
+  assert.match(corsOrNetworkMsg, /CORS/i);
+
+  const offlineMsg = diagnoseServiceRequestError({
+    error: new TypeError('Failed to fetch'),
+    resourceName: 'workspace tasks table',
+    navigatorOnline: false,
+  });
+  assert.match(offlineMsg, /offline/i);
+
+  let attempts = 0;
+  const recovered = await withTransientRetry(
+    async () => {
+      attempts += 1;
+      if (attempts < 3) {
+        throw new TypeError('Failed to fetch');
+      }
+      return 'ok';
+    },
+    { maxAttempts: 3, baseDelayMs: 1 }
+  );
+  assert.equal(recovered, 'ok');
+  assert.equal(attempts, 3);
+
+  let permAttempts = 0;
+  await assert.rejects(
+    () =>
+      withTransientRetry(
+        async () => {
+          permAttempts += 1;
+          throw new Error('Current password is incorrect.');
+        },
+        { maxAttempts: 3, baseDelayMs: 1 }
+      ),
+    /Current password is incorrect/
+  );
+  assert.equal(permAttempts, 1);
+});
+
+test('organisation-wide RLS migration grants member read access across shared tables without exposing notifications', () => {
+  const orgVisibilitySql = fs
+    .readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/202612260004_org_wide_visibility_rls.sql'),
+      'utf8'
+    )
+    .toLowerCase();
+
+  for (const policy of [
+    'create policy projects_select on public.projects',
+    'create policy tasks_select on public.tasks',
+    'create policy ideas_select on public.ideas',
+    'create policy activity_logs_select on public.activity_logs',
+    'create policy daily_reports_select on public.daily_reports',
+  ]) {
+    assert.ok(orgVisibilitySql.includes(policy), `Missing policy ${policy}`);
+  }
+
+  const rlsSql = fs
+    .readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/202612220002_qentavo_rls_and_realtime.sql'),
+      'utf8'
+    )
+    .toLowerCase();
+  assert.ok(rlsSql.includes('create policy notifications_select on public.notifications'));
+  assert.ok(rlsSql.includes('recipient_id = auth.uid()'));
+});
+
+test('Edge Function CORS helper enforces strict allowlist and self-service password change uses native Supabase Auth', () => {
+  const corsTs = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/_shared/cors.ts'),
+    'utf8'
+  );
+  assert.equal(corsTs.includes("'*'"), false);
+  assert.ok(corsTs.includes('isOriginAllowed'));
+
+  const apiTs = fs.readFileSync(path.resolve(process.cwd(), 'src/services/api.ts'), 'utf8');
+  const changePwdBlockStart = apiTs.indexOf('async changeOwnPassword');
+  const changePwdBlock = apiTs.slice(changePwdBlockStart, changePwdBlockStart + 2500);
+  assert.ok(changePwdBlock.includes('auth/v1/token?grant_type=password'));
+  assert.ok(changePwdBlock.includes('client.auth.updateUser'));
+  assert.equal(changePwdBlock.includes('qentavo-admin-ops'), false);
+});
+
 

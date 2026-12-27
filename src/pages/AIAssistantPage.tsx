@@ -54,6 +54,29 @@ const MODE_OPTIONS: ModeOption[] = [
   },
 ];
 
+const QUICK_PROMPTS: ReadonlyArray<{ label: string; mode: AssistantMode; prompt: string }> = [
+  {
+    label: 'Weekly Member Accomplishments',
+    mode: 'org_assistant',
+    prompt: 'What did each member accomplish this week based on submitted reports and completed tasks?',
+  },
+  {
+    label: 'Active Projects & Blockers',
+    mode: 'task_assistant',
+    prompt: 'Which projects are active, what tasks are pending or blocked, and what should be prioritised next?',
+  },
+  {
+    label: 'Unimplemented Ideas',
+    mode: 'idea_assistant',
+    prompt: 'Which submitted ideas have not been approved or implemented yet, and which look strongest?',
+  },
+  {
+    label: 'Weekly Report Draft',
+    mode: 'report_summariser',
+    prompt: 'Generate a structured weekly organisational report summarising member updates, challenges, and next-week goals.',
+  },
+];
+
 interface AssistantExchange {
   id: string;
   mode: AssistantMode;
@@ -187,6 +210,23 @@ export function AIAssistantPage() {
               Scoped to authorised database records
             </span>
           </div>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_PROMPTS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  setSelectedMode(item.mode);
+                  setPrompt(item.prompt);
+                  setErrorMsg(null);
+                }}
+                className="q-btn-secondary px-3 py-1.5 text-xs rounded-lg"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
           <textarea
             id="ai-prompt"
             rows={3}
