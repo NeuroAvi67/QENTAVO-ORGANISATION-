@@ -77,7 +77,20 @@ export function diagnoseServiceRequestError(ctx: ServiceErrorContext): string {
     return `Unable to reach ${resourceName}${originNote}. Verify your network connection and confirm the Supabase Edge Function is deployed with matching CORS headers.`;
   }
 
-  if (status === 404 || lower.includes('function not found') || lower.includes('not_found')) {
+  const isMissingFunctionError =
+    lower.includes('requested function was not found') ||
+    lower.includes('function not found') ||
+    /\bnot_found\b/.test(lower);
+
+  if (status === 404 && (isMissingFunctionError || !serverMessage?.trim())) {
+    return `Service "${resourceName}" returned HTTP 404 (not deployed or invalid endpoint).`;
+  }
+
+  if (status === 404 && serverMessage?.trim()) {
+    return serverMessage.trim();
+  }
+
+  if (isMissingFunctionError) {
     return `Service "${resourceName}" returned HTTP 404 (not deployed or invalid endpoint).`;
   }
 

@@ -618,6 +618,22 @@ test('Edge Function CORS helper enforces strict allowlist and self-service passw
 });
 
 test('gemini-assistant Edge Function is self-contained with strict CORS headers and valid config.toml', () => {
+  const gateway404 = diagnoseServiceRequestError({
+    error: new Error('Requested function was not found'),
+    status: 404,
+    serverMessage: 'Requested function was not found',
+    resourceName: 'Edge Function "gemini-assistant"',
+  });
+  assert.match(gateway404, /not deployed or invalid endpoint/i);
+
+  const upstreamModel404 = diagnoseServiceRequestError({
+    error: new Error('Gemini API request failed'),
+    status: 404,
+    serverMessage: 'Gemini API request failed: This model models/gemini-2.5-flash is no longer available.',
+    resourceName: 'Edge Function "gemini-assistant"',
+  });
+  assert.match(upstreamModel404, /gemini-2\.5-flash/);
+
   const geminiFn = fs.readFileSync(
     path.resolve(process.cwd(), 'supabase/functions/gemini-assistant/index.ts'),
     'utf8'
@@ -630,6 +646,8 @@ test('gemini-assistant Edge Function is self-contained with strict CORS headers 
   assert.ok(geminiFn.includes("Deno.env.get('GEMINI_API_KEY')"));
   assert.ok(geminiFn.includes('status: 204'));
   assert.ok(geminiFn.includes('extractInteractionReply'));
+  assert.ok(geminiFn.includes('gemini-helium'));
+  assert.ok(geminiFn.includes('gemini-3.5-flash-lite'));
 
   const configToml = fs.readFileSync(
     path.resolve(process.cwd(), 'supabase/config.toml'),
@@ -639,6 +657,3 @@ test('gemini-assistant Edge Function is self-contained with strict CORS headers 
   assert.ok(configToml.includes('[functions.gemini-assistant]'));
   assert.ok(configToml.includes('verify_jwt = false'));
 });
-
-
-

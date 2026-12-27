@@ -171,10 +171,16 @@ async function callEdgeFunction<T>(
     }
 
     if (!res.ok) {
+      const parsedObj =
+        parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+      const baseErr =
+        parsedObj && typeof parsedObj.error === 'string' ? parsedObj.error.trim() : '';
+      const detailMsg =
+        parsedObj && typeof parsedObj.details === 'string' ? parsedObj.details.trim() : '';
+      const gatewayMsg =
+        parsedObj && typeof parsedObj.message === 'string' ? parsedObj.message.trim() : '';
       const serverMsg =
-        parsed && typeof parsed === 'object' && 'error' in parsed
-          ? String((parsed as { error: unknown }).error)
-          : undefined;
+        [baseErr, detailMsg].filter(Boolean).join(': ') || gatewayMsg || undefined;
       const diagnosed = diagnoseServiceRequestError({
         error: new Error(serverMsg || `HTTP ${res.status}`),
         status: res.status,
@@ -702,11 +708,11 @@ export const qentavoApi = {
     );
   },
 
-  askGeminiAssistant(
+  async askGeminiAssistant(
     mode: AssistantMode,
     prompt: string
-  ): Promise<{ reply: string; mode: AssistantMode; remainingQuotaThisHour: number }> {
-    return callEdgeFunction(
+  ): Promise<{ reply: string; mode: AssistantMode; remainingQuotaThisHour: number | null }> {
+    const res = await callEdgeFunction<Record<string, unknown>>(
       'gemini-assistant',
       'POST',
       { mode, prompt },
@@ -714,6 +720,27 @@ export const qentavoApi = {
       true,
       { timeoutMs: 30_000, retryOnTransient: false }
     );
+    const replyCandidate =
+      typeof res.reply === 'string'
+        ? res.reply
+        : typeof res.text === 'string'
+        ? res.text
+        : typeof res.response === 'string'
+        ? res.response
+        : typeof res.answer === 'string'
+        ? res.answer
+        : '';
+    if (!replyCandidate.trim()) {
+      throw new Error('Gemini Assistant returned an empty response.');
+    }
+    return {
+      reply: replyCandidate,
+      mode: typeof res.mode === 'string' ? (res.mode as AssistantMode) : mode,
+      remainingQuotaThisHour:
+        typeof res.remainingQuotaThisHour === 'number' && Number.isFinite(res.remainingQuotaThisHour)
+          ? res.remainingQuotaThisHour
+          : null,
+    };
   },
 
   async createTask(

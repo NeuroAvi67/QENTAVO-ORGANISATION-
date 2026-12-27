@@ -328,18 +328,31 @@ Deno.serve(async (req: Request) => {
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
 
-    const interactionPromise = ai.interactions.create({
-      model: 'gemini-helium',
-      system_instruction: systemInstruction,
-      input: `Authorised Workspace Context (JSON):\n${JSON.stringify(scopedContext)}\n\nUser Request:\n${promptText}`,
-      store: false,
-    });
-
+    const interactionInput = `Authorised Workspace Context (JSON):\n${JSON.stringify(scopedContext)}\n\nUser Request:\n${promptText}`;
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => reject(new Error('GEMINI_TIMEOUT')), GEMINI_TIMEOUT_MS);
     });
 
-    const interaction = await Promise.race([interactionPromise, timeoutPromise]);
+    const invokeGeminiModel = async (model: string) =>
+      await ai.interactions.create({
+        model,
+        system_instruction: systemInstruction,
+        input: interactionInput,
+        store: false,
+      });
+
+    let interaction;
+    try {
+      interaction = await Promise.race([invokeGeminiModel('gemini-helium'), timeoutPromise]);
+    } catch (primaryErr) {
+      const primaryMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
+      if (primaryMsg.includes('404') || primaryMsg.includes('NOT_FOUND')) {
+        interaction = await Promise.race([invokeGeminiModel('gemini-3.5-flash-lite'), timeoutPromise]);
+      } else {
+        throw primaryErr;
+      }
+    }
+
     const reply = extractInteractionReply(interaction);
 
     if (!reply) {
@@ -368,6 +381,11 @@ Deno.serve(async (req: Request) => {
     if (message.includes('401') || message.includes('403') || message.includes('API_KEY_INVALID')) {
       return jsonResponse(req, 503, {
         error: 'Gemini API key authentication failed. Verify GEMINI_API_KEY in Supabase Edge Function Secrets.',
+      });
+    }
+    if (message.includes('404') || message.includes('NOT_FOUND')) {
+      return jsonResponse(req, 502, {
+        error: 'Configured Gemini model was not found for the active API key.',
       });
     }
     return jsonResponse(req, 503, {
